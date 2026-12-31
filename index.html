@@ -2,48 +2,451 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Exploradores do Passado - Jogo da Memória</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-primary: #fdf8ef;
-      --accent-amber: #d97706;
-      --accent-emerald: #059669;
+      --bg-dark: #141210;
+      --bg-panel: rgba(28, 25, 23, 0.9);
+      --border-amber: rgba(245, 158, 11, 0.35);
+      --amber: #f59e0b;
+      --amber-light: #fde68a;
+      --emerald: #10b981;
+      --emerald-light: #6ee7b7;
+      --sky: #38bdf8;
+      --rose: #f43f5e;
+      --text-main: #fefce8;
+      --text-muted: #d6d3d1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
     }
 
     body {
-      font-family: 'Nunito', sans-serif;
-      background-color: #1c1917;
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-dark);
       background-image:
         radial-gradient(at 15% 15%, rgba(217, 119, 6, 0.22) 0px, transparent 50%),
         radial-gradient(at 85% 20%, rgba(16, 185, 129, 0.2) 0px, transparent 50%),
         radial-gradient(at 50% 85%, rgba(14, 165, 233, 0.18) 0px, transparent 50%);
-      color: #fefce8;
-      min-height: 100vh;
-      overflow-x: hidden;
+      color: var(--text-main);
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
     h1, h2, h3, .font-display {
-      font-family: 'Fredoka', sans-serif;
+      font-family: 'Fredoka', 'Nunito', sans-serif;
     }
 
-    /* Perspectiva 3D para as cartas */
-    .perspective-1000 {
-      perspective: 1000px;
+    button, .card-container, .card-inner {
+      touch-action: manipulation;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Canvas de Confetes */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    /* Telas principais */
+    .screen {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    /* ==================== MENU INICIAL ==================== */
+    #screen-menu {
+      padding: 16px;
+      overflow-y: auto;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .menu-header {
+      text-align: center;
+      max-width: 640px;
+    }
+
+    .menu-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: var(--amber-light);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+
+    .menu-title {
+      font-size: clamp(2rem, 6vw, 3.4rem);
+      font-weight: 700;
+      line-height: 1.1;
+      background: linear-gradient(90deg, #fde68a, #facc15, #6ee7b7);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 8px;
+    }
+
+    .menu-subtitle {
+      color: var(--text-muted);
+      font-size: clamp(0.9rem, 2.5vw, 1.05rem);
+      line-height: 1.4;
+    }
+
+    .menu-panel {
+      width: 100%;
+      max-width: 680px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-amber);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .themes-label {
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--amber-light);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 12px;
+    }
+
+    .themes-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (min-width: 600px) {
+      .themes-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+    }
+
+    .theme-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 14px 10px;
+      border-radius: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      background: linear-gradient(145deg, rgba(41, 37, 36, 0.95), rgba(28, 25, 23, 0.95));
+      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      text-align: center;
+    }
+
+    .theme-btn:hover {
+      border-color: var(--amber);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.2);
+    }
+
+    .theme-btn:active {
+      transform: scale(0.96);
+    }
+
+    .theme-btn.theme-random {
+      grid-column: span 2;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(245, 158, 11, 0.25));
+      border-color: rgba(110, 231, 183, 0.45);
+    }
+
+    @media (min-width: 600px) {
+      .theme-btn.theme-random {
+        grid-column: span 2;
+      }
+    }
+
+    .theme-emoji {
+      font-size: 2rem;
+      line-height: 1;
+    }
+
+    .theme-name {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .theme-desc {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .menu-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: rgba(41, 37, 36, 0.95);
+      border: 1px solid rgba(168, 162, 158, 0.35);
+      color: var(--amber-light);
+      font-weight: 800;
+      font-size: 0.88rem;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(68, 64, 60, 0.95);
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.95);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 14px;
+      background: linear-gradient(90deg, #10b981, #0d9488);
+      border-bottom: 4px solid #047857;
+      color: #ffffff;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-primary:active {
+      transform: translateY(2px);
+    }
+
+    /* ==================== TELA DO JOGO ==================== */
+    #screen-game {
+      padding: 8px;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      #screen-game {
+        padding: 14px 20px;
+        gap: 12px;
+      }
+    }
+
+    .game-header {
+      flex-shrink: 0;
+      background: var(--bg-panel);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border-amber);
+      border-radius: 16px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .header-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .hud-theme-name {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--amber-light);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(41, 37, 36, 0.95);
+      border: 1px solid rgba(168, 162, 158, 0.35);
+      color: var(--amber-light);
+      font-size: 0.85rem;
+      font-weight: 800;
+      min-height: 34px;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.93);
+    }
+
+    .hud-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .stat-pill {
+      background: rgba(12, 10, 9, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 4px 6px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.6rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      display: block;
+      line-height: 1.1;
+    }
+
+    .stat-value {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.2;
+    }
+
+    .stat-pill.score .stat-label { color: #fcd34d; }
+    .stat-pill.combo .stat-label { color: #6ee7b7; }
+    .stat-pill.pairs .stat-label { color: #7dd3fc; }
+    .stat-pill.moves .stat-label { color: #d8b4fe; }
+
+    /* Área do Tabuleiro */
+    .board-wrapper {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-y: auto;
+      padding: 2px 0;
+    }
+
+    /* Grade Mobile-First: 3 colunas x 4 linhas no retrato */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    /* Desktop / Paisagem: 4 colunas x 3 linhas */
+    @media (min-width: 680px), (orientation: landscape) and (min-height: 420px) {
+      .cards-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        max-width: 820px;
+      }
+    }
+
+    /* Carta 3D */
+    .card-container {
+      aspect-ratio: 3 / 4;
+      width: 100%;
+      max-height: 21dvh;
+      perspective: 900px;
+      -webkit-perspective: 900px;
+      cursor: pointer;
+    }
+
+    @media (min-width: 680px) {
+      .card-container {
+        max-height: 25dvh;
+      }
     }
 
     .card-inner {
       position: relative;
       width: 100%;
       height: 100%;
-      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
       transform-style: preserve-3d;
-      cursor: pointer;
+      -webkit-transform-style: preserve-3d;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .card-container.flipped .card-inner,
@@ -51,444 +454,600 @@
       transform: rotateY(180deg);
     }
 
+    .card-container.matched {
+      cursor: default;
+    }
+
+    .card-container.matched .card-front {
+      border-color: #34d399;
+      box-shadow: 0 0 16px rgba(52, 211, 153, 0.55);
+    }
+
+    .card-container.wrong .card-inner {
+      animation: shake 0.4s ease-in-out;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: rotateY(180deg) translateX(0); }
+      25% { transform: rotateY(180deg) translateX(-6px); }
+      75% { transform: rotateY(180deg) translateX(6px); }
+    }
+
     .card-face {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
-      -webkit-backface-visibility: hidden;
+      border-radius: 14px;
       backface-visibility: hidden;
-      border-radius: 1.1rem;
+      -webkit-backface-visibility: hidden;
       overflow: hidden;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45), 0 4px 10px -2px rgba(0, 0, 0, 0.3);
+      border: 2.5px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
     }
 
+    /* Verso da carta */
     .card-back {
-      background: linear-gradient(145deg, #b45309 0%, #78350f 55%, #451a03 100%);
-      border: 3px solid #f59e0b;
+      background: linear-gradient(145deg, #451a03, #78350f);
+      background-image:
+        radial-gradient(circle at 25% 25%, rgba(253, 230, 138, 0.16) 2px, transparent 2px),
+        radial-gradient(circle at 75% 75%, rgba(253, 230, 138, 0.14) 2px, transparent 2px),
+        linear-gradient(145deg, #451a03, #78350f);
+      background-size: 22px 22px, 22px 22px, 100% 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      gap: 4px;
     }
 
-    .card-container:not(.flipped):not(.matched):hover .card-back {
-      box-shadow: 0 14px 28px -5px rgba(245, 158, 11, 0.4);
-      border-color: #fde68a;
+    .card-back-circle {
+      width: clamp(36px, 9vw, 62px);
+      height: clamp(36px, 9vw, 62px);
+      border-radius: 50%;
+      background: rgba(28, 25, 23, 0.55);
+      border: 2px solid rgba(253, 230, 138, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.2rem, 4vw, 2rem);
     }
 
+    .card-back-text {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(0.6rem, 1.8vw, 0.78rem);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--amber-light);
+    }
+
+    /* Frente da carta */
     .card-front {
       transform: rotateY(180deg);
-      border: 3px solid #fde68a;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      border-color: rgba(254, 240, 138, 0.75);
     }
 
-    .card-container.matched .card-front {
-      border-color: #34d399;
-      box-shadow: 0 0 22px rgba(52, 211, 153, 0.65);
+    .card-art {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
     }
 
-    /* Animação de acerto */
-    @keyframes pulseMatch {
-      0% { transform: rotateY(180deg) scale(1); }
-      50% { transform: rotateY(180deg) scale(1.06); }
-      100% { transform: rotateY(180deg) scale(1); }
-    }
-    .card-container.matched .card-inner {
-      animation: pulseMatch 0.55s ease-out;
+    .card-art svg {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
     }
 
-    /* Animação de erro suave */
-    @keyframes shakeError {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-6px) rotate(-1.5deg); }
-      75% { transform: translateX(6px) rotate(1.5deg); }
-    }
-    .card-shake {
-      animation: shakeError 0.35s ease-in-out;
+    .card-caption {
+      flex-shrink: 0;
+      background: rgba(12, 10, 9, 0.86);
+      padding: 4px 4px 5px;
+      text-align: center;
+      border-top: 1px solid rgba(253, 230, 138, 0.3);
     }
 
-    /* Animação de entrada de modais */
-    @keyframes popIn {
-      0% { opacity: 0; transform: scale(0.82) translateY(20px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
-    }
-    .animate-pop-in {
-      animation: popIn 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-    }
-
-    /* Animação flutuante suave para ícones do menu */
-    @keyframes floatSoft {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-6px); }
-    }
-    .animate-float {
-      animation: floatSoft 3s ease-in-out infinite;
+    .card-name {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(0.62rem, 2.2vw, 0.85rem);
+      font-weight: 600;
+      color: var(--amber-light);
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    /* Canvas de confetes */
-    #confetti-canvas {
+    .card-sci {
+      font-size: clamp(0.5rem, 1.7vw, 0.68rem);
+      font-style: italic;
+      color: var(--emerald-light);
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ==================== MODAIS ==================== */
+    .modal-backdrop {
       position: fixed;
       inset: 0;
-      width: 100vw;
-      height: 100vh;
-      pointer-events: none;
       z-index: 60;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
     }
 
-    /* Textura sutil de museu/pergaminho para o verso das cartas */
-    .fossil-pattern {
-      background-image: radial-gradient(rgba(253, 230, 138, 0.16) 1.5px, transparent 1.5px);
-      background-size: 14px 14px;
+    .modal-box {
+      width: 100%;
+      max-width: 460px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #292524, #1c1917);
+      border: 3px solid var(--amber);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6);
+      text-align: center;
+      animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.88); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(52, 211, 153, 0.5);
+      color: var(--emerald-light);
+      font-size: 0.78rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .modal-art {
+      width: 100%;
+      height: 150px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      margin: 10px 0 12px;
+      border: 2px solid rgba(254, 240, 138, 0.45);
+    }
+
+    .modal-art svg {
+      width: 100%;
+      height: 100%;
+      max-width: 220px;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4));
+    }
+
+    .modal-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.55rem;
+      color: var(--amber-light);
+      line-height: 1.15;
+    }
+
+    .modal-sci {
+      font-style: italic;
+      color: var(--emerald-light);
+      font-size: 0.95rem;
+      margin-top: 2px;
+    }
+
+    .modal-era {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 3px 10px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .modal-fact {
+      margin: 12px 0 16px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(12, 10, 9, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #f5f5f4;
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .victory-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .victory-stat {
+      background: rgba(12, 10, 9, 0.6);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      border-radius: 12px;
+      padding: 10px 6px;
+    }
+
+    .victory-stat strong {
+      display: block;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.25rem;
+      color: #fde68a;
+    }
+
+    .victory-stat span {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 800;
+    }
+
+    .record-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+      text-align: left;
+    }
+
+    .record-form label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--amber-light);
+    }
+
+    .record-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 2px solid rgba(251, 191, 36, 0.45);
+      background: rgba(12, 10, 9, 0.85);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .record-input:focus {
+      border-color: var(--emerald);
+    }
+
+    .ranking-list {
+      text-align: left;
+      margin: 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 45dvh;
+      overflow-y: auto;
+    }
+
+    .ranking-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(12, 10, 9, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .ranking-pos {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.1rem;
+      color: var(--amber-light);
+      min-width: 26px;
+    }
+
+    .ranking-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .ranking-name {
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ranking-meta {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .ranking-score {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.05rem;
+      color: var(--emerald-light);
+      white-space: nowrap;
+    }
+
+    .modal-footer-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .modal-footer-row > button {
+      flex: 1;
+    }
+
+    .btn-danger {
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(244, 63, 94, 0.2);
+      border: 1px solid rgba(244, 63, 94, 0.5);
+      color: #fda4af;
+      font-weight: 800;
+      font-size: 0.85rem;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-
-  <!-- Canvas de Confetes -->
+<body>
   <canvas id="confetti-canvas"></canvas>
 
-  <!-- Notificação Flutuante (Combo / Avisos) -->
-  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-4">
-    <div id="toast-content" class="px-5 py-2.5 rounded-full font-display font-bold text-lg shadow-2xl border-2 border-amber-200 bg-gradient-to-r from-amber-500 to-orange-500 text-white flex items-center gap-2">
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- TELA 1: MENU INICIAL                                      -->
-  <!-- ========================================================= -->
-  <main id="screen-menu" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full">
-    <!-- Cabeçalho do Menu -->
-    <div class="text-center mb-6 sm:mb-8">
-      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold tracking-wider uppercase mb-3">
-        <span>🦴</span> Museu da Memória Pré-Histórica
-      </div>
-      <h1 class="text-4xl sm:text-5xl md:text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-emerald-300 drop-shadow-sm">
-        Exploradores do Passado
-      </h1>
-      <p class="mt-2 text-stone-300 text-base sm:text-lg max-w-2xl mx-auto">
-        Encontre os pares de animais extintos, descubra seus nomes científicos e aprenda curiosidades incríveis!
+  <!-- ==================== TELA 1: MENU INICIAL ==================== -->
+  <main id="screen-menu" class="screen">
+    <div class="menu-header">
+      <div class="menu-badge">🦴 Museu da Memória Pré-Histórica</div>
+      <h1 class="menu-title">Exploradores do Passado</h1>
+      <p class="menu-subtitle">
+        Escolha um tema abaixo, encontre os pares de animais extintos e descubra seus nomes científicos e curiosidades incríveis!
       </p>
     </div>
 
-    <!-- Painel de Configuração do Jogador -->
-    <div class="w-full max-w-2xl bg-stone-900/80 backdrop-blur-md border border-amber-500/30 rounded-3xl p-4 sm:p-6 mb-6 shadow-2xl">
-      <div class="flex flex-col sm:flex-row gap-4 items-stretch sm:items-end justify-between">
-        <div class="flex-1">
-          <label for="player-name" class="block text-amber-200 font-bold text-sm mb-1.5">
-            🧑‍🔬 Seu Nome de Explorador(a):
-          </label>
-          <input
-            type="text"
-            id="player-name"
-            maxlength="18"
-            placeholder="Ex: Sofia, Pedro, Lucas..."
-            class="w-full px-4 py-3 rounded-2xl bg-stone-800 border-2 border-stone-600 focus:border-amber-400 focus:outline-none text-white font-bold placeholder-stone-400 text-base transition"
-          />
-        </div>
+    <div class="menu-panel">
+      <div class="themes-label">Escolha o Tema da Expedição (12 cartas)</div>
+      <div class="themes-grid">
+        <button class="theme-btn" data-theme="dinossauros">
+          <span class="theme-emoji">🦖</span>
+          <span class="theme-name">Dinossauros</span>
+          <span class="theme-desc">Gigantes da Era Mesozoica</span>
+        </button>
 
-        <div class="flex gap-2">
-          <button
-            id="btn-ranking-menu"
-            class="flex-1 sm:flex-none px-4 py-3 rounded-2xl bg-amber-600/30 hover:bg-amber-600/50 border-2 border-amber-400/50 text-amber-100 font-bold flex items-center justify-center gap-2 transition active:scale-95"
-          >
-            <span>🏆</span> Recordes
-          </button>
-          <button
-            id="btn-sound-menu"
-            class="px-4 py-3 rounded-2xl bg-stone-800 hover:bg-stone-700 border-2 border-stone-600 text-amber-200 font-bold flex items-center justify-center transition active:scale-95"
-            title="Ligar/Desligar Som"
-          >
-            <span class="sound-icon text-xl">🔊</span>
-          </button>
-        </div>
+        <button class="theme-btn" data-theme="aves">
+          <span class="theme-emoji">🦤</span>
+          <span class="theme-name">Aves Pré-históricas</span>
+          <span class="theme-desc">Dos céus e das ilhas</span>
+        </button>
+
+        <button class="theme-btn" data-theme="aquaticos">
+          <span class="theme-emoji">🦈</span>
+          <span class="theme-name">Animais Aquáticos</span>
+          <span class="theme-desc">Mestres dos oceanos antigos</span>
+        </button>
+
+        <button class="theme-btn" data-theme="mamiferos">
+          <span class="theme-emoji">🦣</span>
+          <span class="theme-name">Mamíferos Extintos</span>
+          <span class="theme-desc">Criaturas da Era do Gelo</span>
+        </button>
+
+        <button class="theme-btn theme-random" data-theme="aleatorio">
+          <span class="theme-emoji">🎲</span>
+          <span class="theme-name">Modo Aleatório (Misto)</span>
+          <span class="theme-desc">6 animais sorteados de todas as épocas!</span>
+        </button>
       </div>
 
-      <!-- Seletor de Dificuldade -->
-      <div class="mt-4 pt-4 border-t border-stone-700/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <span class="text-stone-300 font-bold text-sm">🎯 Dificuldade:</span>
-        <div class="grid grid-cols-2 gap-2 w-full sm:w-auto">
-          <button
-            data-diff="easy"
-            class="diff-btn px-4 py-2 rounded-xl font-bold text-sm border-2 transition active:scale-95 bg-stone-800 border-stone-600 text-stone-300"
-          >
-            Fácil (4 pares)
-          </button>
-          <button
-            data-diff="medium"
-            class="diff-btn px-4 py-2 rounded-xl font-bold text-sm border-2 transition active:scale-95 bg-emerald-600/30 border-emerald-400 text-emerald-100"
-          >
-            Médio (6 pares)
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Seleção de Temas -->
-    <div class="w-full mb-4">
-      <h2 class="text-center font-display text-xl sm:text-2xl text-amber-100 mb-4">
-        Escolha um Mundo para Explorar:
-      </h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-        <!-- Tema 1: Dinossauros -->
-        <button data-theme="dinossauros" class="theme-card group bg-gradient-to-br from-emerald-800 to-green-950 border-2 border-emerald-500/60 hover:border-amber-300 rounded-3xl p-4 text-left transition transform hover:-translate-y-1 active:scale-95 shadow-xl flex flex-col justify-between min-h-[145px]">
-          <div class="flex justify-between items-start">
-            <span class="text-4xl animate-float">🦖</span>
-            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/30 text-emerald-100">6 espécies</span>
-          </div>
-          <div class="mt-3">
-            <h3 class="font-display text-lg font-bold text-white group-hover:text-amber-200 transition">Dinossauros</h3>
-            <p class="text-xs text-emerald-200/80 mt-0.5">T-Rex, Triceratops, Velociraptor e mais!</p>
-          </div>
-        </button>
-
-        <!-- Tema 2: Aquáticos -->
-        <button data-theme="aquaticos" class="theme-card group bg-gradient-to-br from-sky-800 to-blue-950 border-2 border-sky-500/60 hover:border-amber-300 rounded-3xl p-4 text-left transition transform hover:-translate-y-1 active:scale-95 shadow-xl flex flex-col justify-between min-h-[145px]">
-          <div class="flex justify-between items-start">
-            <span class="text-4xl animate-float" style="animation-delay: 0.3s">🦈</span>
-            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-sky-500/30 text-sky-100">6 espécies</span>
-          </div>
-          <div class="mt-3">
-            <h3 class="font-display text-lg font-bold text-white group-hover:text-amber-200 transition">Animais Aquáticos</h3>
-            <p class="text-xs text-sky-200/80 mt-0.5">Megalodon, Plesiosaurus e monstros do mar!</p>
-          </div>
-        </button>
-
-        <!-- Tema 3: Aves Extintas -->
-        <button data-theme="aves" class="theme-card group bg-gradient-to-br from-amber-800 to-orange-950 border-2 border-amber-500/60 hover:border-yellow-200 rounded-3xl p-4 text-left transition transform hover:-translate-y-1 active:scale-95 shadow-xl flex flex-col justify-between min-h-[145px]">
-          <div class="flex justify-between items-start">
-            <span class="text-4xl animate-float" style="animation-delay: 0.6s">🦤</span>
-            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-500/30 text-amber-100">6 espécies</span>
-          </div>
-          <div class="mt-3">
-            <h3 class="font-display text-lg font-bold text-white group-hover:text-yellow-200 transition">Aves Extintas</h3>
-            <p class="text-xs text-amber-200/80 mt-0.5">Dodô, Moa, Argentavis e aves gigantes!</p>
-          </div>
-        </button>
-
-        <!-- Tema 4: Era do Gelo -->
-        <button data-theme="gelo" class="theme-card group bg-gradient-to-br from-indigo-800 to-slate-900 border-2 border-cyan-400/60 hover:border-amber-200 rounded-3xl p-4 text-left transition transform hover:-translate-y-1 active:scale-95 shadow-xl flex flex-col justify-between min-h-[145px]">
-          <div class="flex justify-between items-start">
-            <span class="text-4xl animate-float" style="animation-delay: 0.9s">🦣</span>
-            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-cyan-500/30 text-cyan-100">6 espécies</span>
-          </div>
-          <div class="mt-3">
-            <h3 class="font-display text-lg font-bold text-white group-hover:text-cyan-200 transition">Era do Gelo</h3>
-            <p class="text-xs text-cyan-100/80 mt-0.5">Mamute, Dentes-de-sabre e gigantes peludos!</p>
-          </div>
-        </button>
-
-        <!-- Tema 5: Todos Misturados -->
-        <button data-theme="todos" class="theme-card group bg-gradient-to-br from-purple-800 via-fuchsia-900 to-amber-900 border-2 border-fuchsia-400/60 hover:border-yellow-200 rounded-3xl p-4 text-left transition transform hover:-translate-y-1 active:scale-95 shadow-xl flex flex-col justify-between min-h-[145px] sm:col-span-2 lg:col-span-1">
-          <div class="flex justify-between items-start">
-            <span class="text-4xl animate-float" style="animation-delay: 1.2s">🌍</span>
-            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-fuchsia-400/30 text-fuchsia-100">Aleatório</span>
-          </div>
-          <div class="mt-3">
-            <h3 class="font-display text-lg font-bold text-white group-hover:text-yellow-200 transition">Todos Misturados</h3>
-            <p class="text-xs text-fuchsia-100/80 mt-0.5">Uma viagem surpresa por todas as eras!</p>
-          </div>
+      <div class="menu-actions">
+        <button id="btn-open-ranking" class="btn-secondary">🏆 Recordes</button>
+        <button id="btn-sound-menu" class="btn-secondary">
+          <span class="sound-icon">🔊</span> <span class="sound-text">Som Ligado</span>
         </button>
       </div>
     </div>
   </main>
 
-  <!-- ========================================================= -->
-  <!-- TELA 2: TABULEIRO DO JOGO                                 -->
-  <!-- ========================================================= -->
-  <section id="screen-game" class="hidden flex-1 flex flex-col max-w-6xl mx-auto w-full p-3 sm:p-5">
-    <!-- Barra Superior -->
-    <header class="bg-stone-900/85 backdrop-blur-md border border-amber-500/30 rounded-2xl sm:rounded-3xl p-3 sm:p-4 mb-4 shadow-xl">
-      <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-        <!-- Esquerda: Voltar + Tema + Jogador -->
-        <div class="flex items-center gap-2 sm:gap-3">
-          <button id="btn-back-menu" class="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600 text-amber-200 font-bold text-sm flex items-center gap-1.5 transition active:scale-95">
-            <span>⬅️</span> <span class="hidden sm:inline">Menu</span>
-          </button>
-          <div>
-            <div id="hud-theme" class="font-display font-bold text-amber-300 text-base sm:text-lg leading-tight">Dinossauros</div>
-            <div class="text-xs text-stone-300">Explorador(a): <strong id="hud-player" class="text-white">Visitante</strong></div>
-          </div>
+  <!-- ==================== TELA 2: JOGO ==================== -->
+  <section id="screen-game" class="screen hidden">
+    <header class="game-header">
+      <div class="header-top">
+        <div class="header-title-wrap">
+          <button id="btn-back-menu" class="icon-btn" title="Voltar ao Menu">⬅️ Menu</button>
+          <span id="hud-theme" class="hud-theme-name">Dinossauros</span>
         </div>
-
-        <!-- Centro: Placar -->
-        <div class="flex items-center gap-2 sm:gap-3 text-center">
-          <div class="bg-stone-800/90 border border-amber-500/30 rounded-xl px-2.5 sm:px-3.5 py-1.5">
-            <div class="text-[10px] uppercase tracking-wider text-amber-300/90 font-bold">Pontos</div>
-            <div id="hud-score" class="font-display font-bold text-base sm:text-xl text-white">0</div>
-          </div>
-          <div class="bg-stone-800/90 border border-emerald-500/30 rounded-xl px-2.5 sm:px-3.5 py-1.5">
-            <div class="text-[10px] uppercase tracking-wider text-emerald-300/90 font-bold">Pares</div>
-            <div id="hud-pairs" class="font-display font-bold text-base sm:text-xl text-white">0/6</div>
-          </div>
-          <div class="bg-stone-800/90 border border-sky-500/30 rounded-xl px-2.5 sm:px-3.5 py-1.5">
-            <div class="text-[10px] uppercase tracking-wider text-sky-300/90 font-bold">Tentativas</div>
-            <div id="hud-moves" class="font-display font-bold text-base sm:text-xl text-white">0</div>
-          </div>
-          <div class="bg-stone-800/90 border border-purple-500/30 rounded-xl px-2.5 sm:px-3.5 py-1.5 hidden xs:block">
-            <div class="text-[10px] uppercase tracking-wider text-purple-300/90 font-bold">Tempo</div>
-            <div id="hud-timer" class="font-display font-bold text-base sm:text-xl text-white">00:00</div>
-          </div>
-        </div>
-
-        <!-- Direita: Ações rápidas -->
-        <div class="flex items-center gap-2">
-          <button id="btn-restart" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-amber-600/30 hover:bg-amber-600/50 border border-amber-400/50 text-amber-100 font-bold text-sm transition active:scale-95" title="Reiniciar partida">
-            🔄
-          </button>
-          <button id="btn-sound-game" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600 text-amber-200 font-bold text-sm transition active:scale-95" title="Ligar/Desligar Som">
+        <div class="header-btns">
+          <button id="btn-restart" class="icon-btn" title="Reiniciar partida">🔄</button>
+          <button id="btn-sound-game" class="icon-btn" title="Ligar/Desligar som">
             <span class="sound-icon">🔊</span>
           </button>
         </div>
       </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill score">
+          <span class="stat-label">Pontos</span>
+          <span id="hud-score" class="stat-value">0</span>
+        </div>
+        <div class="stat-pill combo">
+          <span class="stat-label">Combo</span>
+          <span id="hud-combo" class="stat-value">x1</span>
+        </div>
+        <div class="stat-pill pairs">
+          <span class="stat-label">Pares</span>
+          <span id="hud-pairs" class="stat-value">0/6</span>
+        </div>
+        <div class="stat-pill moves">
+          <span class="stat-label">Tent.</span>
+          <span id="hud-moves" class="stat-value">0</span>
+        </div>
+      </div>
     </header>
 
-    <!-- Grid de Cartas -->
-    <div class="flex-1 flex items-center justify-center">
-      <div id="cards-grid" class="grid gap-3 sm:gap-4 w-full max-w-5xl">
-        <!-- Cartas geradas via JavaScript -->
-      </div>
+    <div class="board-wrapper">
+      <div id="cards-grid" class="cards-grid"></div>
     </div>
   </section>
 
-  <!-- ========================================================= -->
-  <!-- MODAL 1: COMEMORAÇÃO EDUCATIVA AO ACERTAR UM PAR          -->
-  <!-- ========================================================= -->
-  <div id="modal-match" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="animate-pop-in w-full max-w-lg bg-gradient-to-b from-stone-800 to-stone-900 border-4 border-amber-400 rounded-3xl p-5 sm:p-6 shadow-2xl text-center relative overflow-hidden">
-      <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-300 font-display font-bold text-sm mb-3">
-        <span>✨</span> <span id="match-badge">PAR ENCONTRADO! +100 PTS</span>
-      </div>
-
-      <!-- Ilustração em destaque -->
-      <div id="match-art-container" class="w-44 h-36 sm:w-52 sm:h-40 mx-auto rounded-2xl border-2 border-amber-200/60 overflow-hidden shadow-lg mb-3 flex items-center justify-center">
-      </div>
-
-      <h3 id="match-name" class="font-display text-2xl sm:text-3xl font-bold text-amber-200 leading-tight">
-        Tyrannosaurus rex
-      </h3>
-      <p id="match-sci" class="italic text-emerald-300 font-semibold text-sm sm:text-base mb-3">
-        Tyrannosaurus rex
-      </p>
-
-      <!-- Chips de info rápida -->
-      <div class="flex flex-wrap justify-center gap-2 mb-3 text-xs font-bold">
-        <span id="match-period" class="px-3 py-1 rounded-full bg-stone-700 text-amber-200 border border-stone-600"></span>
-        <span id="match-diet" class="px-3 py-1 rounded-full bg-stone-700 text-sky-200 border border-stone-600"></span>
-        <span id="match-size" class="px-3 py-1 rounded-full bg-stone-700 text-emerald-200 border border-stone-600"></span>
-      </div>
-
-      <!-- Explicação educativa -->
-      <p id="match-fact" class="text-stone-200 text-sm sm:text-base leading-relaxed bg-stone-950/50 rounded-2xl p-3.5 border border-stone-700 mb-5">
-      </p>
-
-      <button id="btn-continue" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-display font-bold text-lg shadow-lg border-b-4 border-emerald-700 transition active:scale-95">
-        Continuar Explorando! 🚀
-      </button>
+  <!-- ==================== MODAL 1: ACERTO DE PAR ==================== -->
+  <div id="modal-match" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div id="match-badge" class="modal-badge">🎉 Par Encontrado! +100 pts</div>
+      <div id="match-art" class="modal-art"></div>
+      <h2 id="match-name" class="modal-title">Nome do Animal</h2>
+      <div id="match-sci" class="modal-sci">Nome científico</div>
+      <div id="match-era" class="modal-era">Época</div>
+      <p id="match-fact" class="modal-fact">Curiosidade educativa.</p>
+      <button id="btn-continue" class="btn-primary">Continuar Explorando! 🚀</button>
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- MODAL 2: VITÓRIA / FIM DE JOGO                            -->
-  <!-- ========================================================= -->
-  <div id="modal-victory" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="animate-pop-in w-full max-w-md bg-gradient-to-b from-amber-950 via-stone-900 to-stone-950 border-4 border-yellow-400 rounded-3xl p-6 shadow-2xl text-center">
-      <div class="text-6xl mb-2 animate-bounce">🏆</div>
-      <h2 class="font-display text-3xl sm:text-4xl font-bold text-yellow-300">Parabéns!</h2>
-      <p class="text-amber-100 mt-1 text-base">
-        Você descobriu todos os animais, <strong id="vic-player" class="text-white">Explorador</strong>!
+  <!-- ==================== MODAL 2: VITÓRIA ==================== -->
+  <div id="modal-victory" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-badge">🏆 Expedição Concluída!</div>
+      <h2 class="modal-title">Parabéns, Explorador(a)!</h2>
+      <p style="color: #d6d3d1; font-size: 0.9rem; margin-top: 4px;">
+        Você encontrou todos os animais extintos!
       </p>
 
-      <div class="grid grid-cols-2 gap-3 my-5 text-left">
-        <div class="bg-stone-800/90 border border-amber-500/40 rounded-2xl p-3 text-center">
-          <div class="text-xs text-amber-300 font-bold uppercase">Pontuação Final</div>
-          <div id="vic-score" class="font-display text-2xl font-bold text-yellow-300">0</div>
+      <div class="victory-stats">
+        <div class="victory-stat">
+          <strong id="vic-score">0</strong>
+          <span>Pontos</span>
         </div>
-        <div class="bg-stone-800/90 border border-emerald-500/40 rounded-2xl p-3 text-center">
-          <div class="text-xs text-emerald-300 font-bold uppercase">Tempo Total</div>
-          <div id="vic-time" class="font-display text-2xl font-bold text-white">00:00</div>
+        <div class="victory-stat">
+          <strong id="vic-moves">0</strong>
+          <span>Tentativas</span>
         </div>
-        <div class="bg-stone-800/90 border border-sky-500/40 rounded-2xl p-3 text-center">
-          <div class="text-xs text-sky-300 font-bold uppercase">Tentativas</div>
-          <div id="vic-moves" class="font-display text-2xl font-bold text-white">0</div>
-        </div>
-        <div class="bg-stone-800/90 border border-purple-500/40 rounded-2xl p-3 text-center">
-          <div class="text-xs text-purple-300 font-bold uppercase">Bônus Rapidez</div>
-          <div id="vic-bonus" class="font-display text-2xl font-bold text-emerald-300">+0</div>
+        <div class="victory-stat">
+          <strong id="vic-time">00:00</strong>
+          <span>Tempo</span>
         </div>
       </div>
 
-      <div id="vic-record-badge" class="hidden mb-4 px-4 py-2 rounded-xl bg-yellow-500/20 border border-yellow-400 text-yellow-200 font-bold text-sm">
-        🌟 Novo recorde salvo na Tabela de Recordes!
-      </div>
+      <form id="record-form" class="record-form">
+        <label for="player-name">Digite seu nome para salvar o recorde:</label>
+        <input id="player-name" class="record-input" type="text" maxlength="20" placeholder="Ex: Ana Clara" required />
+        <button id="btn-save-record" type="submit" class="btn-primary">💾 Salvar Recorde</button>
+      </form>
+      <p id="record-saved-msg" class="hidden" style="color: #6ee7b7; font-weight: 800; font-size: 0.88rem; margin-bottom: 10px;">
+        ✅ Recorde salvo com sucesso!
+      </p>
 
-      <div class="flex flex-col gap-2.5">
-        <button id="btn-play-again" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-display font-bold text-lg shadow-lg border-b-4 border-orange-700 transition active:scale-95">
-          Jogar Novamente 🔄
-        </button>
-        <div class="grid grid-cols-2 gap-2.5">
-          <button id="btn-vic-ranking" class="py-2.5 rounded-2xl bg-stone-800 hover:bg-stone-700 border border-amber-400/50 text-amber-200 font-bold text-sm transition active:scale-95">
-            🏆 Recordes
-          </button>
-          <button id="btn-vic-menu" class="py-2.5 rounded-2xl bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-200 font-bold text-sm transition active:scale-95">
-            ⬅️ Menu
-          </button>
-        </div>
+      <div class="modal-footer-row">
+        <button id="btn-play-again" class="btn-secondary" style="justify-content: center;">🔄 Jogar de Novo</button>
+        <button id="btn-victory-menu" class="btn-secondary" style="justify-content: center;">🏠 Menu</button>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- MODAL 3: TABELA DE RECORDES (RANKING)                     -->
-  <!-- ========================================================= -->
-  <div id="modal-ranking" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="animate-pop-in w-full max-w-lg bg-stone-900 border-4 border-amber-400 rounded-3xl p-5 sm:p-6 shadow-2xl">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="font-display text-2xl sm:text-3xl font-bold text-amber-300 flex items-center gap-2">
-          <span>🏆</span> Recordes
-        </h2>
-        <button id="btn-close-ranking" class="w-9 h-9 rounded-full bg-stone-800 hover:bg-stone-700 border border-stone-600 text-white font-bold flex items-center justify-center">
-          ✕
-        </button>
-      </div>
-
-      <div id="ranking-list" class="space-y-2 max-h-80 overflow-y-auto pr-1">
-        <!-- Preenchido via JS -->
-      </div>
-
-      <div class="mt-5 pt-4 border-t border-stone-700 flex items-center justify-between gap-3">
-        <button id="btn-clear-ranking" class="px-4 py-2 rounded-xl bg-red-900/40 hover:bg-red-800/60 border border-red-500/50 text-red-200 font-bold text-xs transition active:scale-95">
-          🗑️ Limpar Recordes
-        </button>
-        <button id="btn-ok-ranking" class="px-6 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-display font-bold text-sm transition active:scale-95">
-          Fechar
-        </button>
+  <!-- ==================== MODAL 3: RECORDES ==================== -->
+  <div id="modal-ranking" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h2 class="modal-title">🏆 Melhores Exploradores</h2>
+      <div id="ranking-list" class="ranking-list"></div>
+      <div class="modal-footer-row">
+        <button id="btn-clear-ranking" class="btn-danger">🗑️ Limpar</button>
+        <button id="btn-close-ranking" class="btn-secondary" style="justify-content: center;">Fechar</button>
       </div>
     </div>
   </div>
 
   <script>
+    'use strict';
+
     /* =====================================================================
-       1. SISTEMA DE ÁUDIO (Web Audio API - sem arquivos externos)
-    ===================================================================== */
-    class SoundEngine {
-      constructor() {
-        this.enabled = true;
-        this.ctx = null;
-      }
+     * 1. ÁUDIO VIA WEB AUDIO API (SEM ARQUIVOS EXTERNOS)
+     * ===================================================================== */
+    const sound = {
+      ctx: null,
+      enabled: true,
 
       init() {
-        if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        } catch (err) {
+          // Silencia erro em dispositivos sem suporte a Web Audio
         }
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
+      },
+
+      tone(freq, duration, type = 'sine', volume = 0.14, delay = 0) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.03);
+        } catch (err) {
+          // Ignora erro de reprodução isolado
         }
-      }
+      },
+
+      playStart() {
+        const notes = [392, 523.25, 659.25, 783.99];
+        notes.forEach((n, i) => this.tone(n, 0.18, 'triangle', 0.13, i * 0.08));
+      },
+
+      playFlip() {
+        this.tone(480, 0.07, 'sine', 0.1);
+        this.tone(680, 0.06, 'triangle', 0.07, 0.03);
+      },
+
+      playMatch() {
+        this.tone(523.25, 0.14, 'triangle', 0.14, 0);
+        this.tone(659.25, 0.14, 'triangle', 0.14, 0.09);
+        this.tone(783.99, 0.16, 'triangle', 0.14, 0.18);
+        this.tone(1046.5, 0.3, 'sine', 0.16, 0.27);
+      },
+
+      playWrong() {
+        this.tone(240, 0.16, 'sawtooth', 0.08, 0);
+        this.tone(190, 0.22, 'sawtooth', 0.08, 0.12);
+      },
+
+      playVictory() {
+        const fanfare = [523.25, 523.25, 523.25, 659.25, 783.99, 659.25, 783.99, 1046.5];
+        const times = [0, 0.12, 0.24, 0.38, 0.52, 0.7, 0.84, 1.0];
+        fanfare.forEach((f, i) => this.tone(f, i === fanfare.length - 1 ? 0.5 : 0.15, 'triangle', 0.15, times[i]));
+      },
 
       toggle() {
         this.enabled = !this.enabled;
@@ -498,392 +1057,587 @@
         }
         return this.enabled;
       }
-
-      playTone(freq, type, duration, delay = 0, gainVal = 0.14) {
-        if (!this.enabled) return;
-        this.init();
-        if (!this.ctx) return;
-
-        const now = this.ctx.currentTime + delay;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, now);
-
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + duration + 0.02);
-      }
-
-      // Som de abertura do jogo (fanfarra pré-histórica alegre)
-      playStart() {
-        if (!this.enabled) return;
-        const notes = [261.63, 329.63, 392.00, 523.25]; // Dó, Mi, Sol, Dó agudo
-        notes.forEach((n, i) => this.playTone(n, 'triangle', 0.28, i * 0.09, 0.16));
-      }
-
-      // Som suave ao virar carta
-      playFlip() {
-        if (!this.enabled) return;
-        this.playTone(480, 'sine', 0.09, 0, 0.1);
-        this.playTone(680, 'sine', 0.07, 0.03, 0.06);
-      }
-
-      // Som mágico de acerto de par
-      playMatch() {
-        if (!this.enabled) return;
-        const notes = [523.25, 659.25, 783.99, 1046.5];
-        notes.forEach((n, i) => this.playTone(n, 'triangle', 0.35, i * 0.08, 0.16));
-      }
-
-      // Som divertido e suave de "ops"
-      playError() {
-        if (!this.enabled) return;
-        this.playTone(280, 'sine', 0.16, 0, 0.11);
-        this.playTone(210, 'sine', 0.22, 0.12, 0.11);
-      }
-
-      // Fanfarra comemorativa de vitória
-      playVictory() {
-        if (!this.enabled) return;
-        const melody = [
-          { f: 523.25, t: 0.0, d: 0.16 },
-          { f: 523.25, t: 0.16, d: 0.16 },
-          { f: 523.25, t: 0.32, d: 0.16 },
-          { f: 659.25, t: 0.48, d: 0.32 },
-          { f: 587.33, t: 0.80, d: 0.2 },
-          { f: 783.99, t: 1.0, d: 0.55 }
-        ];
-        melody.forEach(n => this.playTone(n.f, 'triangle', n.d, n.t, 0.18));
-      }
-    }
-
-    const sound = new SoundEngine();
+    };
 
     /* =====================================================================
-       2. CONFETES EM CANVAS
-    ===================================================================== */
-    const confettiCanvas = document.getElementById('confetti-canvas');
-    const cCtx = confettiCanvas.getContext('2d');
-    let confettiParticles = [];
-    let confettiAnimId = null;
+     * 2. CONFETES EM CANVAS
+     * ===================================================================== */
+    const confetti = {
+      canvas: null,
+      ctx: null,
+      particles: [],
+      running: false,
 
-    function resizeConfetti() {
-      confettiCanvas.width = window.innerWidth;
-      confettiCanvas.height = window.innerHeight;
-    }
-    window.addEventListener('resize', resizeConfetti);
-    resizeConfetti();
+      init() {
+        this.canvas = document.getElementById('confetti-canvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+      },
 
-    function launchConfetti(count = 70) {
-      const colors = ['#f59e0b', '#10b981', '#38bdf8', '#f472b6', '#fde047', '#a78bfa'];
-      for (let i = 0; i < count; i++) {
-        confettiParticles.push({
-          x: Math.random() * confettiCanvas.width,
-          y: -20 - Math.random() * 60,
-          w: 7 + Math.random() * 7,
-          h: 10 + Math.random() * 8,
-          color: colors[Math.floor(Math.random() * colors.length)],
-          vx: (Math.random() - 0.5) * 4.5,
-          vy: 3 + Math.random() * 4.5,
-          rot: Math.random() * 360,
-          rotSpeed: (Math.random() - 0.5) * 10
-        });
-      }
-      if (!confettiAnimId) animateConfetti();
-    }
+      resize() {
+        if (!this.canvas) return;
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+      },
 
-    function animateConfetti() {
-      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-      confettiParticles.forEach((p, idx) => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.rot += p.rotSpeed;
-        p.vy += 0.06;
-
-        cCtx.save();
-        cCtx.translate(p.x, p.y);
-        cCtx.rotate((p.rot * Math.PI) / 180);
-        cCtx.fillStyle = p.color;
-        cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-        cCtx.restore();
-
-        if (p.y > confettiCanvas.height + 30) {
-          confettiParticles.splice(idx, 1);
+      burst(count = 70) {
+        if (!this.canvas) this.init();
+        const colors = ['#facc15', '#10b981', '#38bdf8', '#fb7185', '#f59e0b', '#a78bfa'];
+        const originX = this.canvas.width / 2;
+        const originY = this.canvas.height * 0.4;
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 3 + Math.random() * 8;
+          this.particles.push({
+            x: originX + (Math.random() - 0.5) * 120,
+            y: originY + (Math.random() - 0.5) * 60,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 4,
+            size: 5 + Math.random() * 7,
+            color: colors[i % colors.length],
+            rot: Math.random() * 360,
+            rotSpeed: (Math.random() - 0.5) * 14,
+            life: 1,
+            decay: 0.008 + Math.random() * 0.01
+          });
         }
-      });
+        if (!this.running) {
+          this.running = true;
+          requestAnimationFrame(() => this.loop());
+        }
+      },
 
-      if (confettiParticles.length > 0) {
-        confettiAnimId = requestAnimationFrame(animateConfetti);
-      } else {
-        confettiAnimId = null;
+      loop() {
+        const ctx = this.ctx;
+        ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.18;
+          p.rot += p.rotSpeed;
+          p.life -= p.decay;
+          if (p.life <= 0) {
+            this.particles.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = p.life;
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          ctx.restore();
+        }
+        if (this.particles.length > 0) {
+          requestAnimationFrame(() => this.loop());
+        } else {
+          this.running = false;
+          ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        }
       }
-    }
+    };
 
     /* =====================================================================
-       3. ILUSTRAÇÕES SVG DETALHADAS + FUNDOS DE HABITAT
-    ===================================================================== */
+     * 3. BANCO DE DADOS DE ANIMAIS (4 TEMAS x 6 ANIMAIS = 24 ESPÉCIES)
+     * ===================================================================== */
+    const THEME_LABELS = {
+      dinossauros: 'Dinossauros',
+      aves: 'Aves Pré-históricas',
+      aquaticos: 'Animais Aquáticos',
+      mamiferos: 'Mamíferos Extintos',
+      aleatorio: 'Modo Aleatório'
+    };
+
     function getHabitatBg(habitat) {
       const bgs = {
-        selva: 'linear-gradient(180deg, #1e5631 0%, #3a7d44 55%, #1b4332 100%)',
-        oceano: 'linear-gradient(180deg, #0284c7 0%, #0369a1 50%, #082f49 100%)',
-        penhasco: 'linear-gradient(180deg, #d97706 0%, #b45309 55%, #451a03 100%)',
-        gelo: 'linear-gradient(180deg, #7dd3fc 0%, #38bdf8 50%, #1e3a8a 100%)'
+        jungle: 'linear-gradient(180deg, #14532d 0%, #064e3b 60%, #451a03 100%)',
+        volcano: 'linear-gradient(180deg, #7c2d12 0%, #9a3412 55%, #292524 100%)',
+        sky: 'linear-gradient(180deg, #0284c7 0%, #38bdf8 60%, #fef3c7 100%)',
+        island: 'linear-gradient(180deg, #0f766e 0%, #14b8a6 55%, #fde68a 100%)',
+        ocean: 'linear-gradient(180deg, #0c4a6e 0%, #0369a1 55%, #082f49 100%)',
+        deep: 'linear-gradient(180deg, #1e3a8a 0%, #172554 65%, #020617 100%)',
+        ice: 'linear-gradient(180deg, #334155 0%, #64748b 50%, #e0f2fe 100%)',
+        savanna: 'linear-gradient(180deg, #b45309 0%, #d97706 55%, #78350f 100%)'
       };
-      return bgs[habitat] || bgs.selva;
+      return bgs[habitat] || bgs.jungle;
     }
 
-    // SVGs estilizados, sombreados e anatômicos para cada espécie
+    const ANIMALS = [
+      // --- DINOSSAUROS (6) ---
+      {
+        id: 'trex', theme: 'dinossauros', habitat: 'volcano',
+        name: 'Tiranossauro Rex', sci: 'Tyrannosaurus rex',
+        era: 'Cretáceo (68–66 milhões de anos)',
+        fact: 'O T-Rex tinha uma das mordidas mais fortes de todos os animais terrestres e dentes do tamanho de bananas! Apesar dos braços curtos, eles eram super musculosos.'
+      },
+      {
+        id: 'tricera', theme: 'dinossauros', habitat: 'jungle',
+        name: 'Tricerátops', sci: 'Triceratops horridus',
+        era: 'Cretáceo (68–66 milhões de anos)',
+        fact: 'Seu nome significa "rosto com três chifres". Ele usava o grande escudo ósseo no pescoço para se proteger de predadores como o T-Rex!'
+      },
+      {
+        id: 'stego', theme: 'dinossauros', habitat: 'jungle',
+        name: 'Estegossauro', sci: 'Stegosaurus stenops',
+        era: 'Jurássico (155–150 milhões de anos)',
+        fact: 'As grandes placas nas costas ajudavam a controlar a temperatura do corpo, e na ponta da cauda havia quatro espinhos afiados para defesa!'
+      },
+      {
+        id: 'brachio', theme: 'dinossauros', habitat: 'jungle',
+        name: 'Braquiossauro', sci: 'Brachiosaurus altithorax',
+        era: 'Jurássico (154–150 milhões de anos)',
+        fact: 'Com um pescoço gigantesco, ele podia alcançar folhas no topo das árvores mais altas, com mais de 12 metros de altura!'
+      },
+      {
+        id: 'velo', theme: 'dinossauros', habitat: 'volcano',
+        name: 'Velociraptor', sci: 'Velociraptor mongoliensis',
+        era: 'Cretáceo (75–71 milhões de anos)',
+        fact: 'Diferente dos filmes, o Velociraptor real tinha o tamanho de um peru grande e era coberto de penas, como uma ave muito rápida!'
+      },
+      {
+        id: 'ankylo', theme: 'dinossauros', habitat: 'volcano',
+        name: 'Anquilossauro', sci: 'Ankylosaurus magniventris',
+        era: 'Cretáceo (68–66 milhões de anos)',
+        fact: 'Era um verdadeiro tanque blindado da pré-história! Tinha o corpo coberto por placas duras e uma clava gigante de osso na ponta da cauda.'
+      },
+
+      // --- AVES PRÉ-HISTÓRICAS (6) ---
+      {
+        id: 'dodo', theme: 'aves', habitat: 'island',
+        name: 'Dodô', sci: 'Raphus cucullatus',
+        era: 'Holoceno (extinto ~1681)',
+        fact: 'O Dodô vivia na Ilha Maurício e não precisava voar porque não tinha predadores por lá. Ele era muito dócil e adorava comer frutas!'
+      },
+      {
+        id: 'archeo', theme: 'aves', habitat: 'sky',
+        name: 'Arqueoptérix', sci: 'Archaeopteryx lithographica',
+        era: 'Jurássico (150 milhões de anos)',
+        fact: 'É um dos fósseis mais famosos do mundo porque mostra a ligação entre dinossauros e aves: tinha penas e asas, mas também dentes e garras!'
+      },
+      {
+        id: 'terror', theme: 'aves', habitat: 'savanna',
+        name: 'Ave do Terror', sci: 'Phorusrhacos longissimus',
+        era: 'Mioceno (20–13 milhões de anos)',
+        fact: 'Era uma ave gigante que não voava, mas corria muito rápido pela América do Sul! Tinha um bico enorme em forma de gancho.'
+      },
+      {
+        id: 'argen', theme: 'aves', habitat: 'sky',
+        name: 'Argentavis', sci: 'Argentavis magnificens',
+        era: 'Mioceno (6 milhões de anos)',
+        fact: 'Foi uma das maiores aves voadoras de todos os tempos! Com as asas abertas, tinha quase 7 metros de largura, como um pequeno avião.'
+      },
+      {
+        id: 'moa', theme: 'aves', habitat: 'island',
+        name: 'Moa-gigante', sci: 'Dinornis robustus',
+        era: 'Holoceno (extinta ~1450)',
+        fact: 'Essa ave da Nova Zelândia podia passar de 3,5 metros de altura! Curiosamente, ela não tinha nem mesmo pequenas asas.'
+      },
+      {
+        id: 'haast', theme: 'aves', habitat: 'sky',
+        name: 'Águia-de-Haast', sci: 'Hieraaetus moorei',
+        era: 'Holoceno (extinta ~1400)',
+        fact: 'Foi a maior águia que já existiu, com garras do tamanho das garras de um tigre! Ela também vivia na Nova Zelândia.'
+      },
+
+      // --- ANIMAIS AQUÁTICOS (6) ---
+      {
+        id: 'mega', theme: 'aquaticos', habitat: 'ocean',
+        name: 'Megalodon', sci: 'Otodus megalodon',
+        era: 'Mioceno–Plioceno (23–3,6 mi)',
+        fact: 'O maior tubarão que já nadou nos oceanos! Podia medir até 18 metros de comprimento — mais comprido que um ônibus escolar.'
+      },
+      {
+        id: 'mosa', theme: 'aquaticos', habitat: 'ocean',
+        name: 'Mosassauro', sci: 'Mosasaurus hoffmannii',
+        era: 'Cretáceo (70–66 milhões de anos)',
+        fact: 'Não era um dinossauro, mas um réptil marinho gigante parente dos lagartos modernos! Tinha duas fileiras de dentes na boca.'
+      },
+      {
+        id: 'plesio', theme: 'aquaticos', habitat: 'deep',
+        name: 'Plesiossauro', sci: 'Plesiosaurus dolichodeirus',
+        era: 'Jurássico (200–175 milhões de anos)',
+        fact: 'Com um pescoço muito longo e quatro nadadeiras parecidas com remos, ele inspirava lendas de monstros marinhos!'
+      },
+      {
+        id: 'dunkle', theme: 'aquaticos', habitat: 'deep',
+        name: 'Dunkleosteus', sci: 'Dunkleosteus terrelli',
+        era: 'Devoniano (380–360 milhões de anos)',
+        fact: 'Era um peixe couraçado gigante com placas ósseas na cabeça que funcionavam como uma armadura e uma mandíbula super cortante.'
+      },
+      {
+        id: 'ammon', theme: 'aquaticos', habitat: 'ocean',
+        name: 'Amonite', sci: 'Ammonoidea',
+        era: 'Devoniano–Cretáceo',
+        fact: 'Parentes antigos dos polvos e lulas, eles viviam dentro de conchas em espiral muito bonitas e cheias de câmaras de ar para boiar!'
+      },
+      {
+        id: 'trilo', theme: 'aquaticos', habitat: 'deep',
+        name: 'Trilobita', sci: 'Trilobita',
+        era: 'Cambriano–Permiano',
+        fact: 'Esses pequenos artrópodes marinhos viveram por quase 300 milhões de anos e podiam se enrolar como um tatuzinho para se proteger.'
+      },
+
+      // --- MAMÍFEROS EXTINTOS (6) ---
+      {
+        id: 'mamute', theme: 'mamiferos', habitat: 'ice',
+        name: 'Mamute-lanoso', sci: 'Mammuthus primigenius',
+        era: 'Pleistoceno (extinto ~4.000 anos)',
+        fact: 'Primo dos elefantes atuais, o mamute tinha uma pelagem grossa e presas curvas gigantes para afastar a neve e encontrar comida!'
+      },
+      {
+        id: 'sabre', theme: 'mamiferos', habitat: 'ice',
+        name: 'Tigre-dente-de-sabre', sci: 'Smilodon fatalis',
+        era: 'Pleistoceno (extinto ~10.000 anos)',
+        fact: 'Conhecido pelos dois dentes caninos enormes que podiam chegar a 20 centímetros! Ele era super forte e caçava na Era do Gelo.'
+      },
+      {
+        id: 'preguica', theme: 'mamiferos', habitat: 'savanna',
+        name: 'Preguiça-gigante', sci: 'Megatherium americanum',
+        era: 'Pleistoceno (extinta ~10.000 anos)',
+        fact: 'Do tamanho de um elefante, ela viveu no Brasil e na América do Sul! Ficava em pé nas patas traseiras para alcançar folhas nas árvores.'
+      },
+      {
+        id: 'glipto', theme: 'mamiferos', habitat: 'savanna',
+        name: 'Gliptodonte', sci: 'Glyptodon clavipes',
+        era: 'Pleistoceno (extinto ~10.000 anos)',
+        fact: 'Um tatu gigante do tamanho de um carro pequeno! Seu casco arredondado era feito de mais de mil placas ósseas encaixadas.'
+      },
+      {
+        id: 'rino', theme: 'mamiferos', habitat: 'ice',
+        name: 'Rinoceronte-lanoso', sci: 'Coelodonta antiquitatis',
+        era: 'Pleistoceno (extinto ~14.000 anos)',
+        fact: 'Adaptado ao frio intenso da Era do Gelo, tinha pelos espessos e dois chifres grandes para cavar a neve em busca de capim.'
+      },
+      {
+        id: 'tilacino', theme: 'mamiferos', habitat: 'savanna',
+        name: 'Tigre-da-tasmânia', sci: 'Thylacinus cynocephalus',
+        era: 'Holoceno (extinto em 1936)',
+        fact: 'Apesar do nome, não era um tigre, mas um marsupial (como o canguru) que tinha uma bolsa na barriga para carregar os filhotes!'
+      }
+    ];
+
+    /* =====================================================================
+     * 4. ILUSTRAÇÕES SVG INLINE DETALHADAS
+     * ===================================================================== */
     function getAnimalSVG(id) {
       const svgs = {
-        trex: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <defs>
-            <linearGradient id="g-trex" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#65a30d"/><stop offset="100%" stop-color="#1a2e05"/></linearGradient>
-          </defs>
-          <path d="M20 95 Q55 75 90 78 Q115 80 135 60 L150 48 L158 55 L145 72 L130 92 Q105 100 85 95 L78 122 L62 122 L65 95 L45 110 L20 95 Z" fill="url(#g-trex)" stroke="#1a2e05" stroke-width="2"/>
-          <path d="M122 40 Q148 28 168 38 L166 56 Q148 60 128 54 Z" fill="url(#g-trex)" stroke="#1a2e05" stroke-width="2"/>
-          <path d="M135 55 L164 56 L160 66 Q142 68 130 62 Z" fill="#bef264" opacity="0.9"/>
-          <circle cx="142" cy="40" r="3.5" fill="#fef08a"/><circle cx="143" cy="40" r="1.8" fill="#000"/>
-          <path d="M108 82 L116 90 M112 80 L120 86" stroke="#bef264" stroke-width="3" stroke-linecap="round"/>
-          <path d="M135 56 L138 61 M143 56 L146 61 M151 56 L154 61" stroke="#fff" stroke-width="2.2"/>
-        </svg>`,
-        triceratops: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <defs><linearGradient id="g-tri" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#78350f"/></linearGradient></defs>
-          <path d="M25 88 Q50 58 95 62 Q125 65 135 88 L130 116 L114 116 L112 96 L68 96 L64 116 L48 116 L46 95 L25 88 Z" fill="url(#g-tri)" stroke="#451a03" stroke-width="2"/>
-          <path d="M115 35 Q138 22 145 55 L130 85 L105 68 Z" fill="#d97706" stroke="#451a03" stroke-width="2"/>
-          <path d="M128 52 Q155 58 165 76 L142 84 L122 72 Z" fill="url(#g-tri)" stroke="#451a03" stroke-width="2"/>
-          <path d="M132 45 L168 25 M138 56 L169 44 M156 64 L167 52" stroke="#fef3c7" stroke-width="4" stroke-linecap="round"/>
-          <circle cx="138" cy="64" r="3" fill="#000"/>
-        </svg>`,
-        velociraptor: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <defs><linearGradient id="g-vel" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ea580c"/><stop offset="100%" stop-color="#431407"/></linearGradient></defs>
-          <path d="M12 65 Q48 72 82 70 Q112 68 128 48 L155 38 L162 46 L140 58 L120 78 L98 95 L92 120 L78 120 L82 90 L55 82 L12 65 Z" fill="url(#g-vel)" stroke="#431407" stroke-width="2"/>
-          <path d="M12 65 L35 58 L30 72 Z" fill="#fde047"/>
-          <circle cx="144" cy="44" r="2.8" fill="#fef08a"/><circle cx="144.5" cy="44" r="1.4" fill="#000"/>
-          <path d="M88 120 Q98 110 100 124" fill="none" stroke="#fef3c7" stroke-width="3" stroke-linecap="round"/>
-        </svg>`,
-        stegosaurus: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <defs><linearGradient id="g-stego" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#064e3b"/></linearGradient></defs>
-          <path d="M55 62 L62 38 L74 58 Z M74 56 L84 26 L96 54 Z M96 56 L108 32 L116 60 Z M116 63 L126 44 L132 68 Z" fill="#f97316" stroke="#7c2d12" stroke-width="1.5"/>
-          <path d="M22 92 Q52 60 95 56 Q132 60 156 88 L152 115 L136 115 L134 95 L72 95 L68 115 L52 115 L50 96 L22 92 Z" fill="url(#g-stego)" stroke="#064e3b" stroke-width="2"/>
-          <path d="M26 88 L14 70 M32 90 L18 76" stroke="#fef3c7" stroke-width="3.5" stroke-linecap="round"/>
-          <circle cx="148" cy="84" r="2.6" fill="#fef08a"/><circle cx="148" cy="84" r="1.2" fill="#000"/>
-        </svg>`,
-        brachiosaurus: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <defs><linearGradient id="g-brach" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient></defs>
-          <path d="M20 105 Q55 78 88 76 L112 22 Q118 14 132 22 L126 32 L115 32 L102 82 L102 120 L86 120 L84 96 L56 96 L54 120 L40 120 L40 100 L20 105 Z" fill="url(#g-brach)" stroke="#1e3a8a" stroke-width="2"/>
-          <circle cx="122" cy="23" r="2.5" fill="#fff"/><circle cx="123" cy="23" r="1.2" fill="#000"/>
-        </svg>`,
-        pteranodon: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <defs><linearGradient id="g-ptero" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#9a3412"/></linearGradient></defs>
-          <path d="M12 52 Q52 40 90 62 Q128 40 168 52 L135 80 Q105 70 90 88 Q75 70 45 80 Z" fill="url(#g-ptero)" stroke="#7c2d12" stroke-width="2"/>
-          <path d="M84 62 L62 42 L95 62 L136 72 L92 74 Z" fill="#f59e0b" stroke="#7c2d12" stroke-width="1.5"/>
-          <circle cx="96" cy="64" r="2.4" fill="#000"/>
-        </svg>`,
-        megalodon: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <defs><linearGradient id="g-mega" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#64748b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs>
-          <path d="M18 68 L8 42 L28 60 Q75 40 120 48 L108 26 L132 50 Q158 56 170 68 Q155 82 125 84 L105 102 L98 84 Q58 84 26 76 L10 94 Z" fill="url(#g-mega)" stroke="#0f172a" stroke-width="2"/>
-          <path d="M35 76 Q90 88 152 74 L162 72 Q125 78 35 76 Z" fill="#e2e8f0"/>
-          <circle cx="148" cy="62" r="3" fill="#000"/>
-          <path d="M135 74 L138 78 L141 74 L144 78 L147 74" fill="none" stroke="#fff" stroke-width="2"/>
-        </svg>`,
-        plesiosaurus: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <defs><linearGradient id="g-plesio" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#164e63"/></linearGradient></defs>
-          <path d="M22 92 Q58 68 92 74 Q108 42 126 24 L144 22 L140 32 L126 34 Q114 58 106 84 Q95 102 68 102 L58 118 L48 100 Z" fill="url(#g-plesio)" stroke="#083344" stroke-width="2"/>
-          <path d="M72 95 L56 116 L82 104 Z M100 92 L116 112 L94 102 Z" fill="#0891b2"/>
-          <circle cx="132" cy="25" r="2.5" fill="#fff"/><circle cx="133" cy="25" r="1.2" fill="#000"/>
-        </svg>`,
-        mosasaurus: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <defs><linearGradient id="g-mosa" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#0d9488"/><stop offset="100%" stop-color="#115e59"/></linearGradient></defs>
-          <path d="M12 68 Q45 50 92 54 Q132 54 166 64 L142 78 Q108 82 72 78 Q38 82 12 68 Z" fill="url(#g-mosa)" stroke="#042f2e" stroke-width="2"/>
-          <path d="M92 78 L80 100 L102 82 Z" fill="#0f766e"/>
-          <circle cx="144" cy="60" r="2.8" fill="#fef08a"/><circle cx="145" cy="60" r="1.3" fill="#000"/>
-          <path d="M138 72 L162 68" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/>
-        </svg>`,
-        dunkleosteus: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <defs><linearGradient id="g-dunk" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#475569"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs>
-          <path d="M22 68 L8 46 L26 62 Q68 48 112 44 L158 58 L148 80 Q112 92 65 82 L24 88 Z" fill="url(#g-dunk)" stroke="#020617" stroke-width="2"/>
-          <path d="M110 46 Q142 46 158 60 L146 78 L112 78 Z" fill="#94a3b8" stroke="#0f172a" stroke-width="2"/>
-          <circle cx="136" cy="58" r="3.2" fill="#facc15"/><circle cx="136" cy="58" r="1.5" fill="#000"/>
-        </svg>`,
-        liopleurodon: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <defs><linearGradient id="g-lio" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2563eb"/><stop offset="100%" stop-color="#172554"/></linearGradient></defs>
-          <path d="M18 76 Q58 54 102 58 L166 56 L152 72 Q112 86 68 84 L20 88 Z" fill="url(#g-lio)" stroke="#172554" stroke-width="2"/>
-          <path d="M72 82 L54 108 L84 86 Z M104 80 L96 106 L118 82 Z" fill="#1d4ed8"/>
-          <circle cx="138" cy="60" r="2.6" fill="#fef08a"/>
-        </svg>`,
-        ammonite: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <defs><radialGradient id="g-ammo" cx="45%" cy="45%" r="55%"><stop offset="0%" stop-color="#fde68a"/><stop offset="65%" stop-color="#d97706"/><stop offset="100%" stop-color="#78350f"/></radialGradient></defs>
-          <circle cx="82" cy="66" r="42" fill="url(#g-ammo)" stroke="#451a03" stroke-width="3"/>
-          <path d="M82 66 m-6 0 a6 6 0 1 0 12 0 a14 14 0 1 0 -28 0 a22 22 0 1 0 44 0 a32 32 0 1 0 -64 0" fill="none" stroke="#451a03" stroke-width="3"/>
-          <path d="M122 66 Q142 56 156 58 M122 72 Q144 68 158 72 M120 78 Q140 82 152 88" stroke="#fef3c7" stroke-width="3.5" stroke-linecap="round"/>
-        </svg>`,
-        dodo: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <defs><linearGradient id="g-dodo" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#334155"/></linearGradient></defs>
-          <ellipse cx="86" cy="76" rx="34" ry="26" fill="url(#g-dodo)" stroke="#1e293b" stroke-width="2"/>
-          <circle cx="114" cy="46" r="14" fill="#64748b" stroke="#1e293b" stroke-width="2"/>
-          <path d="M126 42 Q148 44 150 56 Q136 56 124 52 Z" fill="#f59e0b" stroke="#78350f" stroke-width="2"/>
-          <path d="M74 100 L70 118 M98 100 L102 118" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
-          <circle cx="118" cy="44" r="2.5" fill="#000"/>
-        </svg>`,
-        moa: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <ellipse cx="82" cy="82" rx="30" ry="22" fill="#92400e" stroke="#451a03" stroke-width="2"/>
-          <path d="M98 72 L112 24 L126 26 L112 76 Z" fill="#b45309" stroke="#451a03" stroke-width="2"/>
-          <path d="M122 22 L138 28 L122 32 Z" fill="#fde68a"/>
-          <path d="M72 102 L68 122 M92 102 L98 122" stroke="#78350f" stroke-width="5" stroke-linecap="round"/>
-          <circle cx="120" cy="24" r="2.2" fill="#000"/>
-        </svg>`,
-        elefante_ave: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <ellipse cx="82" cy="80" rx="36" ry="26" fill="#78350f" stroke="#451a03" stroke-width="2"/>
-          <path d="M98 68 L112 26 L126 28 L114 72 Z" fill="#92400e" stroke="#451a03" stroke-width="2"/>
-          <path d="M124 24 L142 30 L124 34 Z" fill="#d6d3d1"/>
-          <path d="M68 104 L64 124 M94 104 L100 124" stroke="#57534e" stroke-width="7" stroke-linecap="round"/>
-          <circle cx="120" cy="26" r="2.5" fill="#fff"/>
-        </svg>`,
-        argentavis: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <path d="M10 58 Q50 32 90 60 Q130 32 170 58 L142 78 Q106 66 90 88 Q74 66 38 78 Z" fill="#3f3f46" stroke="#18181b" stroke-width="2"/>
-          <circle cx="90" cy="60" r="10" fill="#d6d3d1"/>
-          <path d="M90 62 L90 78 L98 66 Z" fill="#f59e0b"/>
-        </svg>`,
-        pinguim: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <ellipse cx="90" cy="78" rx="26" ry="38" fill="#1e293b"/>
-          <ellipse cx="90" cy="84" rx="18" ry="28" fill="#f8fafc"/>
-          <circle cx="90" cy="36" r="16" fill="#1e293b"/>
-          <path d="M98 34 L122 40 L98 44 Z" fill="#f97316"/>
-          <circle cx="96" cy="32" r="2.5" fill="#fff"/>
-          <path d="M78 114 L70 122 M102 114 L110 122" stroke="#f97316" stroke-width="5" stroke-linecap="round"/>
-        </svg>`,
-        phorusrhacos: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <ellipse cx="78" cy="76" rx="28" ry="22" fill="#a8a29e" stroke="#44403c" stroke-width="2"/>
-          <path d="M92 68 L108 32 L126 36 L112 72 Z" fill="#78716c" stroke="#44403c" stroke-width="2"/>
-          <path d="M122 30 Q150 32 152 48 L122 44 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
-          <path d="M68 96 L64 120 M88 96 L94 120" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round"/>
-          <circle cx="118" cy="36" r="2.5" fill="#fef08a"/>
-        </svg>`,
-        mamute: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <defs><linearGradient id="g-mam" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#92400e"/><stop offset="100%" stop-color="#451a03"/></linearGradient></defs>
-          <path d="M32 90 Q48 42 98 46 Q132 50 136 86 L132 116 L116 116 L114 96 L64 96 L60 116 L44 116 L42 94 Z" fill="url(#g-mam)" stroke="#292524" stroke-width="2"/>
-          <path d="M132 62 Q152 72 150 100 L140 100 Q142 82 128 74 Z" fill="#78350f"/>
-          <path d="M132 76 Q162 84 166 56" fill="none" stroke="#fef3c7" stroke-width="5" stroke-linecap="round"/>
-          <circle cx="122" cy="58" r="3" fill="#000"/>
-        </svg>`,
-        tigre: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <defs><linearGradient id="g-tigre" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs>
-          <path d="M28 84 Q56 58 106 62 L138 56 L146 74 L126 88 L120 116 L106 116 L104 92 L62 92 L58 116 L44 116 L42 92 Z" fill="url(#g-tigre)" stroke="#78350f" stroke-width="2"/>
-          <path d="M134 74 L132 92 M140 74 L138 92" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
-          <circle cx="132" cy="64" r="2.8" fill="#000"/>
-        </svg>`,
-        preguica: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <ellipse cx="86" cy="78" rx="38" ry="30" fill="#78350f" stroke="#451a03" stroke-width="2"/>
-          <circle cx="122" cy="58" r="16" fill="#92400e" stroke="#451a03" stroke-width="2"/>
-          <path d="M62 104 L58 122 M108 104 L112 122" stroke="#57534e" stroke-width="8" stroke-linecap="round"/>
-          <circle cx="128" cy="56" r="2.5" fill="#000"/>
-        </svg>`,
-        glifodonte: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <path d="M40 94 A48 44 0 0 1 136 94 Z" fill="#a8a29e" stroke="#44403c" stroke-width="3"/>
-          <path d="M60 60 L60 94 M88 50 L88 94 M116 60 L116 94" stroke="#57534e" stroke-width="2"/>
-          <circle cx="144" cy="86" r="12" fill="#78716c"/>
-          <path d="M40 92 L18 102" stroke="#57534e" stroke-width="8" stroke-linecap="round"/>
-        </svg>`,
-        rinoceronte: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <path d="M26 90 Q54 54 108 58 L138 68 L142 90 L132 116 L118 116 L114 96 L64 96 L60 116 L44 116 L42 96 Z" fill="#57534e" stroke="#292524" stroke-width="2"/>
-          <path d="M138 72 Q158 58 164 42" fill="none" stroke="#fef3c7" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="124" cy="70" r="2.8" fill="#000"/>
-        </svg>`,
-        megaloceros: `<svg viewBox="0 0 180 130" class="w-full h-full drop-shadow-md">
-          <path d="M36 92 Q66 64 112 68 L128 38 L140 44 L126 78 L122 116 L108 116 L104 94 L66 94 L62 116 L48 116 Z" fill="#92400e" stroke="#451a03" stroke-width="2"/>
-          <path d="M126 38 L100 12 L88 22 M128 38 L156 12 L166 24" fill="none" stroke="#fde68a" stroke-width="4" stroke-linecap="round"/>
-          <circle cx="132" cy="40" r="2.2" fill="#000"/>
-        </svg>`
+        trex: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="g-trex" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#84cc16"/>
+                <stop offset="100%" stop-color="#3f6212"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="60" cy="106" rx="34" ry="6" fill="rgba(0,0,0,0.3)"/>
+            <path d="M12 72 Q28 70 42 78 L58 88 L46 92 Q26 84 12 72Z" fill="#4d7c0f"/>
+            <path d="M44 62 Q40 42 58 32 Q74 22 92 26 L106 34 L102 44 L86 42 L84 50 L98 52 L94 58 L76 58 Q74 74 62 84 L48 86 L42 72Z" fill="url(#g-trex)" stroke="#1a2e05" stroke-width="2"/>
+            <path d="M84 42 L86 46 L89 42 L91 46 L94 42 L96 46 L99 42" stroke="#fefce8" stroke-width="2" fill="none"/>
+            <rect x="48" y="80" width="12" height="22" rx="4" fill="#3f6212" stroke="#1a2e05" stroke-width="2"/>
+            <rect x="64" y="76" width="12" height="24" rx="4" fill="#4d7c0f" stroke="#1a2e05" stroke-width="2"/>
+            <path d="M74 60 L82 64" stroke="#1a2e05" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="80" cy="33" r="3" fill="#fef08a"/>
+            <circle cx="81" cy="33" r="1.4" fill="#1c1917"/>
+          </svg>`,
+        tricera: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="g-tri" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#9a3412"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="60" cy="104" rx="38" ry="6" fill="rgba(0,0,0,0.3)"/>
+            <path d="M16 74 Q32 62 56 62 Q72 62 78 78 L72 90 L30 90Z" fill="url(#g-tri)" stroke="#431407" stroke-width="2"/>
+            <path d="M68 42 Q76 26 88 38 Q94 48 82 66 L66 64Z" fill="#ea580c" stroke="#431407" stroke-width="2"/>
+            <path d="M74 56 Q96 54 104 68 Q102 78 82 78 L72 70Z" fill="#d97706" stroke="#431407" stroke-width="2"/>
+            <path d="M84 52 L106 38" stroke="#fef3c7" stroke-width="4" stroke-linecap="round"/>
+            <path d="M88 58 L108 48" stroke="#fef3c7" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M98 62 L106 58" stroke="#fef3c7" stroke-width="2.5" stroke-linecap="round"/>
+            <rect x="30" y="84" width="11" height="18" rx="4" fill="#9a3412" stroke="#431407" stroke-width="2"/>
+            <rect x="58" y="84" width="11" height="18" rx="4" fill="#9a3412" stroke="#431407" stroke-width="2"/>
+            <circle cx="88" cy="64" r="2.5" fill="#1c1917"/>
+          </svg>`,
+        stego: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="60" cy="104" rx="38" ry="6" fill="rgba(0,0,0,0.3)"/>
+            <polygon points="36,56 44,34 52,54" fill="#f97316" stroke="#431407" stroke-width="1.5"/>
+            <polygon points="50,52 60,28 70,50" fill="#fb923c" stroke="#431407" stroke-width="1.5"/>
+            <polygon points="66,54 76,34 84,56" fill="#f97316" stroke="#431407" stroke-width="1.5"/>
+            <polygon points="24,66 28,50 36,64" fill="#fb923c" stroke="#431407" stroke-width="1.5"/>
+            <path d="M12 80 Q28 60 60 56 Q86 58 98 76 L94 86 L24 88Z" fill="#0d9488" stroke="#134e4a" stroke-width="2"/>
+            <ellipse cx="102" cy="78" rx="9" ry="6" fill="#0f766e" stroke="#134e4a" stroke-width="2"/>
+            <path d="M16 74 L8 64 M20 78 L10 72" stroke="#fef3c7" stroke-width="3" stroke-linecap="round"/>
+            <rect x="36" y="82" width="11" height="20" rx="4" fill="#115e59" stroke="#134e4a" stroke-width="2"/>
+            <rect x="68" y="82" width="11" height="20" rx="4" fill="#115e59" stroke="#134e4a" stroke-width="2"/>
+            <circle cx="104" cy="77" r="2" fill="#fef08a"/>
+          </svg>`,
+        brachio: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="56" cy="106" rx="34" ry="5" fill="rgba(0,0,0,0.3)"/>
+            <path d="M12 88 Q26 70 46 66 Q62 46 72 22 Q78 14 90 18 Q98 22 92 28 L82 28 Q74 52 68 78 L32 88Z" fill="#65a30d" stroke="#1a2e05" stroke-width="2"/>
+            <rect x="34" y="80" width="11" height="24" rx="4" fill="#4d7c0f" stroke="#1a2e05" stroke-width="2"/>
+            <rect x="56" y="72" width="12" height="32" rx="4" fill="#4d7c0f" stroke="#1a2e05" stroke-width="2"/>
+            <circle cx="84" cy="21" r="2.2" fill="#1c1917"/>
+            <path d="M40 74 Q48 70 54 74" stroke="#a3e635" stroke-width="2" fill="none" stroke-linecap="round"/>
+          </svg>`,
+        velo: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="60" cy="104" rx="30" ry="5" fill="rgba(0,0,0,0.3)"/>
+            <path d="M10 66 Q30 62 50 62 Q68 50 82 34 L106 38 L100 46 L82 48 Q74 68 56 76 L34 74Z" fill="#dc2626" stroke="#450a0a" stroke-width="2"/>
+            <path d="M10 66 Q18 56 26 60 Q18 70 10 66Z" fill="#facc15"/>
+            <path d="M48 64 L56 96 L64 98" stroke="#991b1b" stroke-width="5" stroke-linecap="round" fill="none"/>
+            <path d="M62 66 L70 96 L78 96" stroke="#b91c1c" stroke-width="5" stroke-linecap="round" fill="none"/>
+            <path d="M72 34 L76 26 L80 34" fill="#facc15"/>
+            <circle cx="86" cy="39" r="2.5" fill="#fef08a"/>
+            <circle cx="87" cy="39" r="1.2" fill="#1c1917"/>
+          </svg>`,
+        ankylo: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="60" cy="104" rx="38" ry="6" fill="rgba(0,0,0,0.3)"/>
+            <path d="M18 78 L34 76" stroke="#78350f" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="16" cy="78" r="8" fill="#b45309" stroke="#451a03" stroke-width="2"/>
+            <path d="M32 76 Q58 46 88 64 L96 76 L88 86 L34 86Z" fill="#a16207" stroke="#451a03" stroke-width="2"/>
+            <path d="M42 66 L48 56 L54 66 M58 62 L64 52 L70 62 M74 66 L80 56 L86 66" fill="#fde68a" stroke="#451a03" stroke-width="1.5"/>
+            <ellipse cx="98" cy="76" rx="10" ry="7" fill="#ca8a04" stroke="#451a03" stroke-width="2"/>
+            <rect x="40" y="84" width="11" height="16" rx="4" fill="#713f12" stroke="#451a03" stroke-width="2"/>
+            <rect x="74" y="84" width="11" height="16" rx="4" fill="#713f12" stroke="#451a03" stroke-width="2"/>
+            <circle cx="101" cy="74" r="2" fill="#1c1917"/>
+          </svg>`,
+        dodo: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="60" cy="106" rx="28" ry="5" fill="rgba(0,0,0,0.3)"/>
+            <ellipse cx="52" cy="70" rx="24" ry="20" fill="#64748b" stroke="#1e293b" stroke-width="2"/>
+            <path d="M26 66 Q18 56 28 52 Q34 58 32 68Z" fill="#f8fafc" stroke="#475569" stroke-width="1.5"/>
+            <path d="M62 56 Q68 38 78 36 Q86 36 88 46 Q88 58 72 62Z" fill="#475569" stroke="#1e293b" stroke-width="2"/>
+            <path d="M84 42 Q100 40 104 52 Q98 58 84 52Z" fill="#facc15" stroke="#713f12" stroke-width="2"/>
+            <path d="M98 46 Q105 50 102 56" fill="#ea580c"/>
+            <path d="M46 88 L46 102 M42 102 L52 102 M60 88 L60 102 M56 102 L66 102" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="78" cy="43" r="2.5" fill="#fff"/>
+            <circle cx="79" cy="43" r="1.2" fill="#0f172a"/>
+          </svg>`,
+        archeo: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="60" cy="106" rx="26" ry="5" fill="rgba(0,0,0,0.25)"/>
+            <path d="M18 82 L44 68 L52 74 L22 92Z" fill="#9a3412" stroke="#431407" stroke-width="1.5"/>
+            <path d="M46 66 Q24 38 14 26 Q38 30 62 52Z" fill="#f97316" stroke="#431407" stroke-width="2"/>
+            <path d="M56 64 Q80 34 102 24 Q88 48 68 68Z" fill="#fb923c" stroke="#431407" stroke-width="2"/>
+            <ellipse cx="60" cy="64" rx="16" ry="11" fill="#0ea5e9" stroke="#0c4a6e" stroke-width="2"/>
+            <circle cx="76" cy="52" r="9" fill="#0284c7" stroke="#0c4a6e" stroke-width="2"/>
+            <polygon points="84,48 98,52 84,56" fill="#fde047" stroke="#713f12" stroke-width="1.5"/>
+            <circle cx="79" cy="50" r="2" fill="#fff"/>
+            <circle cx="79.5" cy="50" r="1" fill="#0f172a"/>
+          </svg>`,
+        terror: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="60" cy="108" rx="26" ry="5" fill="rgba(0,0,0,0.3)"/>
+            <ellipse cx="52" cy="64" rx="20" ry="15" fill="#78350f" stroke="#292524" stroke-width="2"/>
+            <path d="M58 54 Q62 34 72 28 Q84 26 84 40 L72 56Z" fill="#92400e" stroke="#292524" stroke-width="2"/>
+            <path d="M80 30 Q100 30 102 44 L80 42Z" fill="#facc15" stroke="#451a03" stroke-width="2"/>
+            <path d="M46 78 L42 104 M58 78 L62 104" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round"/>
+            <circle cx="75" cy="34" r="2.5" fill="#fef08a"/>
+            <circle cx="76" cy="34" r="1.2" fill="#000"/>
+          </svg>`,
+        argen: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <path d="M60 62 Q28 28 8 44 Q26 60 52 68Z" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+            <path d="M60 62 Q92 28 112 44 Q94 60 68 68Z" fill="#475569" stroke="#0f172a" stroke-width="2"/>
+            <ellipse cx="60" cy="64" rx="10" ry="18" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+            <circle cx="60" cy="44" r="8" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5"/>
+            <polygon points="56,42 64,42 60,30" fill="#f59e0b" stroke="#78350f" stroke-width="1.5"/>
+            <circle cx="57" cy="43" r="1.3" fill="#0f172a"/>
+            <circle cx="63" cy="43" r="1.3" fill="#0f172a"/>
+          </svg>`,
+        moa: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="58" cy="108" rx="28" ry="5" fill="rgba(0,0,0,0.3)"/>
+            <ellipse cx="52" cy="70" rx="24" ry="18" fill="#57534e" stroke="#1c1917" stroke-width="2"/>
+            <path d="M64 56 Q68 28 74 20 Q82 18 82 26 Q76 34 74 58Z" fill="#78716c" stroke="#1c1917" stroke-width="2"/>
+            <polygon points="82,22 94,25 82,29" fill="#d6d3d1" stroke="#292524" stroke-width="1.5"/>
+            <path d="M44 86 L40 105 M60 86 L62 105" stroke="#a8a29e" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="77" cy="23" r="2" fill="#000"/>
+          </svg>`,
+        haast: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <path d="M58 64 Q26 24 6 42 Q26 66 50 72Z" fill="#78350f" stroke="#292524" stroke-width="2"/>
+            <path d="M62 64 Q94 24 114 42 Q94 66 70 72Z" fill="#92400e" stroke="#292524" stroke-width="2"/>
+            <ellipse cx="60" cy="68" rx="12" ry="18" fill="#fef3c7" stroke="#451a03" stroke-width="2"/>
+            <circle cx="60" cy="48" r="9" fill="#451a03"/>
+            <path d="M56 46 Q60 56 64 46Z" fill="#facc15"/>
+            <circle cx="57" cy="44" r="1.5" fill="#fef08a"/>
+            <circle cx="63" cy="44" r="1.5" fill="#fef08a"/>
+          </svg>`,
+        mega: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <path d="M52 46 L60 22 L72 48Z" fill="#475569" stroke="#0f172a" stroke-width="2"/>
+            <path d="M12 62 L24 44 L26 60 L24 78Z" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+            <path d="M22 60 Q58 34 106 58 Q96 76 62 78 Q38 78 22 60Z" fill="#64748b" stroke="#0f172a" stroke-width="2"/>
+            <path d="M36 68 Q68 80 100 62 Q82 78 58 78Z" fill="#f1f5f9"/>
+            <path d="M84 64 L88 68 L91 64 L94 68 L97 64" stroke="#fff" stroke-width="2" fill="none"/>
+            <circle cx="90" cy="54" r="2.5" fill="#0f172a"/>
+          </svg>`,
+        mosa: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10 66 Q26 52 50 56 Q78 50 108 58 Q96 74 68 74 Q36 74 10 66Z" fill="#0d9488" stroke="#042f2e" stroke-width="2"/>
+            <path d="M10 66 L2 52 L16 58Z" fill="#115e59"/>
+            <path d="M52 72 L40 90 L58 76Z" fill="#0f766e" stroke="#042f2e" stroke-width="1.5"/>
+            <path d="M74 70 L66 88 L82 72Z" fill="#0f766e" stroke="#042f2e" stroke-width="1.5"/>
+            <path d="M86 60 L90 64 L94 60 L98 64 L102 60" stroke="#fefce8" stroke-width="2" fill="none"/>
+            <circle cx="92" cy="54" r="2.5" fill="#fde047"/>
+          </svg>`,
+        plesio: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="46" cy="74" rx="26" ry="14" fill="#0284c7" stroke="#0c4a6e" stroke-width="2"/>
+            <path d="M64 68 Q78 46 84 26 Q92 22 98 28 Q92 34 86 34 Q78 56 68 74Z" fill="#0369a1" stroke="#0c4a6e" stroke-width="2"/>
+            <path d="M30 82 L16 96 L36 86Z" fill="#0c4a6e"/>
+            <path d="M56 84 L48 98 L66 86Z" fill="#0c4a6e"/>
+            <path d="M22 72 L8 76 L22 78Z" fill="#0284c7"/>
+            <circle cx="90" cy="27" r="2" fill="#fef08a"/>
+          </svg>`,
+        dunkle: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10 62 L24 46 L26 62 L24 78Z" fill="#7c2d12"/>
+            <path d="M24 62 Q48 48 68 48 L66 78 Q46 76 24 62Z" fill="#ea580c" stroke="#431407" stroke-width="2"/>
+            <path d="M66 46 Q92 44 106 60 Q98 78 66 78Z" fill="#a8a29e" stroke="#292524" stroke-width="2.5"/>
+            <path d="M88 64 L96 70 L102 62" stroke="#f5f5f4" stroke-width="2.5" fill="none"/>
+            <circle cx="88" cy="54" r="3" fill="#fef08a"/>
+            <circle cx="89" cy="54" r="1.4" fill="#000"/>
+          </svg>`,
+        ammon: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <path d="M74 68 Q94 62 104 54 M76 74 Q96 72 108 66 M74 80 Q94 84 104 82" stroke="#fb7185" stroke-width="4" stroke-linecap="round" fill="none"/>
+            <circle cx="52" cy="60" r="34" fill="#d97706" stroke="#451a03" stroke-width="2.5"/>
+            <path d="M52 60 m-26 0 a26 26 0 1 0 52 0 a20 20 0 1 0 -40 0 a14 14 0 1 0 28 0 a8 8 0 1 0 -16 0" fill="none" stroke="#fde68a" stroke-width="3"/>
+            <circle cx="82" cy="66" r="3" fill="#0f172a"/>
+          </svg>`,
+        trilo: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="60" cy="62" rx="28" ry="38" fill="#78716c" stroke="#1c1917" stroke-width="2.5"/>
+            <path d="M36 46 Q60 36 84 46 M34 58 Q60 48 86 58 M34 70 Q60 60 86 70 M38 82 Q60 72 82 82" stroke="#1c1917" stroke-width="2.5" fill="none"/>
+            <line x1="60" y1="26" x2="60" y2="96" stroke="#d6d3d1" stroke-width="2"/>
+            <circle cx="48" cy="38" r="3" fill="#fde047"/>
+            <circle cx="72" cy="38" r="3" fill="#fde047"/>
+          </svg>`,
+        mamute: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="60" cy="106" rx="34" ry="5" fill="rgba(0,0,0,0.3)"/>
+            <path d="M24 78 Q28 40 62 40 Q88 40 90 74 L86 92 L30 92Z" fill="#78350f" stroke="#292524" stroke-width="2"/>
+            <path d="M84 62 Q94 74 96 92 Q90 92 86 80" stroke="#78350f" stroke-width="8" stroke-linecap="round" fill="none"/>
+            <path d="M80 74 Q102 82 108 62" stroke="#fef3c7" stroke-width="5" stroke-linecap="round" fill="none"/>
+            <rect x="36" y="88" width="12" height="16" rx="4" fill="#451a03"/>
+            <rect x="64" y="88" width="12" height="16" rx="4" fill="#451a03"/>
+            <circle cx="80" cy="54" r="2.5" fill="#1c1917"/>
+          </svg>`,
+        sabre: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="60" cy="106" rx="32" ry="5" fill="rgba(0,0,0,0.3)"/>
+            <ellipse cx="48" cy="70" rx="26" ry="15" fill="#f59e0b" stroke="#451a03" stroke-width="2"/>
+            <circle cx="80" cy="56" r="15" fill="#fbbf24" stroke="#451a03" stroke-width="2"/>
+            <circle cx="72" cy="42" r="5" fill="#d97706" stroke="#451a03" stroke-width="1.5"/>
+            <path d="M84 66 L86 84 L90 66" fill="#fff" stroke="#451a03" stroke-width="1"/>
+            <path d="M90 64 L92 80 L95 64" fill="#fff" stroke="#451a03" stroke-width="1"/>
+            <rect x="30" y="82" width="10" height="20" rx="4" fill="#d97706" stroke="#451a03" stroke-width="1.5"/>
+            <rect x="58" y="82" width="10" height="20" rx="4" fill="#d97706" stroke="#451a03" stroke-width="1.5"/>
+            <circle cx="82" cy="53" r="2.5" fill="#1c1917"/>
+          </svg>`,
+        preguica: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="60" cy="106" rx="30" ry="5" fill="rgba(0,0,0,0.3)"/>
+            <ellipse cx="56" cy="72" rx="24" ry="26" fill="#a16207" stroke="#451a03" stroke-width="2"/>
+            <circle cx="62" cy="40" r="14" fill="#ca8a04" stroke="#451a03" stroke-width="2"/>
+            <path d="M36 66 L20 52 M76 66 L94 50" stroke="#713f12" stroke-width="8" stroke-linecap="round"/>
+            <rect x="40" y="92" width="12" height="14" rx="4" fill="#713f12"/>
+            <rect x="62" y="92" width="12" height="14" rx="4" fill="#713f12"/>
+            <circle cx="57" cy="38" r="2.2" fill="#1c1917"/>
+            <circle cx="67" cy="38" r="2.2" fill="#1c1917"/>
+          </svg>`,
+        glipto: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="60" cy="104" rx="36" ry="5" fill="rgba(0,0,0,0.3)"/>
+            <path d="M12 84 L32 82" stroke="#78716c" stroke-width="7" stroke-linecap="round"/>
+            <path d="M26 84 Q56 32 88 84Z" fill="#a8a29e" stroke="#292524" stroke-width="2.5"/>
+            <path d="M40 70 H74 M46 58 H68" stroke="#57534e" stroke-width="2"/>
+            <circle cx="94" cy="78" r="10" fill="#78716c" stroke="#292524" stroke-width="2"/>
+            <rect x="38" y="84" width="10" height="16" rx="4" fill="#57534e"/>
+            <rect x="68" y="84" width="10" height="16" rx="4" fill="#57534e"/>
+            <circle cx="98" cy="75" r="2" fill="#000"/>
+          </svg>`,
+        rino: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="60" cy="106" rx="36" ry="5" fill="rgba(0,0,0,0.3)"/>
+            <path d="M22 76 Q32 48 64 52 Q86 54 90 76 L84 88 L28 88Z" fill="#78350f" stroke="#292524" stroke-width="2"/>
+            <path d="M84 62 Q102 64 106 78 L86 80Z" fill="#92400e" stroke="#292524" stroke-width="2"/>
+            <path d="M98 66 Q108 50 112 36" stroke="#fef3c7" stroke-width="5" stroke-linecap="round" fill="none"/>
+            <path d="M90 62 Q94 52 98 46" stroke="#fde68a" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+            <rect x="34" y="84" width="11" height="18" rx="4" fill="#451a03"/>
+            <rect x="66" y="84" width="11" height="18" rx="4" fill="#451a03"/>
+            <circle cx="88" cy="68" r="2" fill="#000"/>
+          </svg>`,
+        tilacino: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="60" cy="106" rx="34" ry="5" fill="rgba(0,0,0,0.3)"/>
+            <path d="M12 72 L30 74" stroke="#b45309" stroke-width="5" stroke-linecap="round"/>
+            <ellipse cx="54" cy="70" rx="28" ry="13" fill="#d97706" stroke="#451a03" stroke-width="2"/>
+            <path d="M36 60 V72 M44 58 V72 M52 58 V72 M60 58 V70" stroke="#451a03" stroke-width="3"/>
+            <ellipse cx="86" cy="60" rx="12" ry="9" fill="#d97706" stroke="#451a03" stroke-width="2"/>
+            <polygon points="94,58 106,62 94,66" fill="#f59e0b" stroke="#451a03" stroke-width="1.5"/>
+            <rect x="34" y="80" width="9" height="22" rx="4" fill="#b45309"/>
+            <rect x="66" y="80" width="9" height="22" rx="4" fill="#b45309"/>
+            <circle cx="89" cy="57" r="2" fill="#000"/>
+          </svg>`
       };
       return svgs[id] || svgs.trex;
     }
 
     /* =====================================================================
-       4. BANCO DE DADOS EDUCATIVO DOS ANIMAIS
-    ===================================================================== */
-    const THEMES_META = {
-      dinossauros: { label: 'Dinossauros', emoji: '🦖' },
-      aquaticos: { label: 'Animais Aquáticos', emoji: '🦈' },
-      aves: { label: 'Aves Extintas', emoji: '🦤' },
-      gelo: { label: 'Era do Gelo', emoji: '🦣' },
-      todos: { label: 'Todos Misturados', emoji: '🌍' }
-    };
+     * 5. ESTADO DO JOGO E LOCALSTORAGE SEGURO
+     * ===================================================================== */
+    const STORAGE_KEY = 'exploradores_passado_ranking_v2';
 
-    const ANIMALS = [
-      // DINOSSAUROS
-      { id: 'trex', theme: 'dinossauros', habitat: 'selva', name: 'Tiranossauro Rex', sci: 'Tyrannosaurus rex', period: 'Cretáceo', diet: 'Carnívoro', size: '12 metros', fact: 'Um dos maiores predadores terrestres da história! Tinha dentes do tamanho de bananas e uma mordida capaz de esmagar ossos.' },
-      { id: 'triceratops', theme: 'dinossauros', habitat: 'selva', name: 'Tricerátops', sci: 'Triceratops horridus', period: 'Cretáceo', diet: 'Herbívoro', size: '9 metros', fact: 'Tinha três chifres enormes e um escudo ósseo gigante para se proteger do Tiranossauro Rex.' },
-      { id: 'velociraptor', theme: 'dinossauros', habitat: 'penhasco', name: 'Velociraptor', sci: 'Velociraptor mongoliensis', period: 'Cretáceo', diet: 'Carnívoro', size: '2 metros', fact: 'Era rápido, inteligente e coberto de penas! Tinha uma garra curva muito afiada em cada pé.' },
-      { id: 'stegosaurus', theme: 'dinossauros', habitat: 'selva', name: 'Estegossauro', sci: 'Stegosaurus stenops', period: 'Jurássico', diet: 'Herbívoro', size: '9 metros', fact: 'Suas placas nas costas ajudavam a regular a temperatura do corpo, e sua cauda tinha espinhos de defesa.' },
-      { id: 'brachiosaurus', theme: 'dinossauros', habitat: 'selva', name: 'Braquiossauro', sci: 'Brachiosaurus altithorax', period: 'Jurássico', diet: 'Herbívoro', size: '25 metros', fact: 'Com seu pescoço gigantesco, alcançava folhas no topo das árvores mais altas, igual a uma girafa gigante!' },
-      { id: 'pteranodon', theme: 'dinossauros', habitat: 'penhasco', name: 'Pteranodonte', sci: 'Pteranodon longiceps', period: 'Cretáceo', diet: 'Piscívoro', size: '7m de asas', fact: 'Não era um dinossauro, mas um réptil voador! Sua crista na cabeça ajudava a manter o equilíbrio no ar.' },
-
-      // AQUÁTICOS
-      { id: 'megalodon', theme: 'aquaticos', habitat: 'oceano', name: 'Megalodon', sci: 'Otodus megalodon', period: 'Mioceno', diet: 'Carnívoro', size: '18 metros', fact: 'O maior tubarão que já existiu! Seus dentes triangulares eram do tamanho da mão de um adulto.' },
-      { id: 'plesiosaurus', theme: 'aquaticos', habitat: 'oceano', name: 'Plesiossauro', sci: 'Plesiosaurus dolichodeirus', period: 'Jurássico', diet: 'Piscívoro', size: '4,5 metros', fact: 'Nadava como uma tartaruga gigante usando quatro nadadeiras e usava o pescoço longo para pegar peixes.' },
-      { id: 'mosasaurus', theme: 'aquaticos', habitat: 'oceano', name: 'Mosassauro', sci: 'Mosasaurus hoffmannii', period: 'Cretáceo', diet: 'Carnívoro', size: '15 metros', fact: 'Um enorme lagarto marinho que era o topo da cadeia alimentar nos oceanos da era dos dinossauros.' },
-      { id: 'dunkleosteus', theme: 'aquaticos', habitat: 'oceano', name: 'Dunkleosteus', sci: 'Dunkleosteus terrelli', period: 'Devoniano', diet: 'Carnívoro', size: '9 metros', fact: 'Um peixe gigante com uma armadura de osso na cabeça e uma mordida super rápida e poderosa.' },
-      { id: 'liopleurodon', theme: 'aquaticos', habitat: 'oceano', name: 'Liopleurodon', sci: 'Liopleurodon ferox', period: 'Jurássico', diet: 'Carnívoro', size: '7 metros', fact: 'Tinha um olfato incrível debaixo d’água para encontrar presas mesmo no fundo escuro do oceano.' },
-      { id: 'ammonite', theme: 'aquaticos', habitat: 'oceano', name: 'Amonite', sci: 'Ammonoidea', period: 'Devoniano-Cretáceo', diet: 'Carnívoro', size: 'Até 2m', fact: 'Parente antigo dos polvos e lulas, vivia dentro de uma concha em espiral muito bonita!' },
-
-      // AVES EXTINTAS
-      { id: 'dodo', theme: 'aves', habitat: 'selva', name: 'Dodô', sci: 'Raphus cucullatus', period: 'Holoceno', diet: 'Frutívoro', size: '1 metro', fact: 'Uma ave amigável que vivia na Ilha Maurício e não tinha predadores naturais, por isso perdeu a capacidade de voar.' },
-      { id: 'moa', theme: 'aves', habitat: 'selva', name: 'Moa', sci: 'Dinornis robustus', period: 'Holoceno', diet: 'Herbívoro', size: '3,6 metros', fact: 'Viveu na Nova Zelândia e era tão alta que parecia um avestruz gigante, mas sem asas!' },
-      { id: 'elefante_ave', theme: 'aves', habitat: 'penhasco', name: 'Pássaro Elefante', sci: 'Aepyornis maximus', period: 'Holoceno', diet: 'Herbívoro', size: '3 metros', fact: 'Uma das aves mais pesadas que já existiu! Seus ovos eram maiores que uma bola de futebol.' },
-      { id: 'argentavis', theme: 'aves', habitat: 'penhasco', name: 'Argentavis', sci: 'Argentavis magnificens', period: 'Mioceno', diet: 'Carnívoro', size: '7m de asas', fact: 'A maior ave voadora já descoberta! Planava pelas montanhas usando as correntes de vento.' },
-      { id: 'pinguim', theme: 'aves', habitat: 'gelo', name: 'Pinguim Gigante', sci: 'Palaeeudyptes klekowskii', period: 'Eoceno', diet: 'Piscívoro', size: '2 metros', fact: 'Era mais alto que a maioria dos adultos de hoje e podia ficar muito tempo mergulhando em busca de peixes.' },
-      { id: 'phorusrhacos', theme: 'aves', habitat: 'penhasco', name: 'Ave do Terror', sci: 'Phorusrhacos longissimus', period: 'Mioceno', diet: 'Carnívoro', size: '2,5 metros', fact: 'Não voava, mas corria muito rápido pelas savanas da América do Sul e tinha um bico bem forte.' },
-
-      // ERA DO GELO
-      { id: 'mamute', theme: 'gelo', habitat: 'gelo', name: 'Mamute-lanoso', sci: 'Mammuthus primigenius', period: 'Pleistoceno', diet: 'Herbívoro', size: '3,4m de altura', fact: 'Tinha pelos longos e uma grossa camada de gordura para se aquecer na neve da Era do Gelo!' },
-      { id: 'tigre', theme: 'gelo', habitat: 'gelo', name: 'Dentes-de-sabre', sci: 'Smilodon fatalis', period: 'Pleistoceno', diet: 'Carnívoro', size: '2 metros', fact: 'Famoso pelos seus dois dentes caninos gigantes que podiam medir até 20 centímetros!' },
-      { id: 'preguica', theme: 'gelo', habitat: 'selva', name: 'Preguiça-gigante', sci: 'Megatherium americanum', period: 'Pleistoceno', diet: 'Herbívoro', size: '6 metros', fact: 'Diferente das preguiças de hoje, ela vivia no chão e era do tamanho de um elefante!' },
-      { id: 'glifodonte', theme: 'gelo', habitat: 'penhasco', name: 'Gliptodonte', sci: 'Glyptodon clavipes', period: 'Pleistoceno', diet: 'Herbívoro', size: '3 metros', fact: 'Um tatu gigante com uma carapaça dura redonda que parecia um fusca blindado!' },
-      { id: 'rinoceronte', theme: 'gelo', habitat: 'gelo', name: 'Rinoceronte-lanoso', sci: 'Coelodonta antiquitatis', period: 'Pleistoceno', diet: 'Herbívoro', size: '3,8 metros', fact: 'Coberto de pelos grossos e com um chifre enorme que usava para empurrar a neve e achar capim.' },
-      { id: 'megaloceros', theme: 'gelo', habitat: 'gelo', name: 'Alce Gigante', sci: 'Megaloceros giganteus', period: 'Pleistoceno', diet: 'Herbívoro', size: '2,1m de altura', fact: 'Tinha as maiores galhadas da história dos cervos: chegavam a 3,6 metros de largura!' }
-    ];
-
-    /* =====================================================================
-       5. ESTADO DO JOGO & RECORDES (LocalStorage)
-    ===================================================================== */
-    const STORAGE_KEY = 'exploradores_passado_ranking_v1';
-    let state = {
-      player: 'Explorador',
+    const state = {
       theme: 'dinossauros',
-      difficulty: 'medium', // easy = 4 pares, medium = 6 pares
       cards: [],
-      flipped: [],
-      matchedCount: 0,
-      totalPairs: 6,
-      moves: 0,
+      firstCard: null,
+      secondCard: null,
+      isLocked: false,
       score: 0,
-      streak: 0,
+      combo: 0,
+      moves: 0,
+      pairsFound: 0,
+      totalPairs: 6,
       seconds: 0,
-      timerId: null,
-      lockBoard: false
+      timerId: null
     };
 
-    function getRanking() {
+    function safeLoadRanking() {
       try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-      } catch {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
         return [];
       }
     }
 
-    function saveScore(entry) {
-      const list = getRanking();
-      list.push(entry);
-      list.sort((a, b) => b.score - a.score || a.seconds - b.seconds);
-      const top10 = list.slice(0, 10);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(top10));
-      return top10.some(item => item === entry);
+    function safeSaveRanking(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      } catch (err) {
+        // Ignora erro caso localStorage esteja bloqueado
+      }
+    }
+
+    function shuffle(array) {
+      const arr = array.slice();
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const temp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = temp;
+      }
+      return arr;
     }
 
     function formatTime(sec) {
@@ -892,337 +1646,313 @@
       return `${m}:${s}`;
     }
 
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toast-content').textContent = msg;
-      toast.classList.remove('opacity-0', '-translate-y-4');
-      toast.classList.add('opacity-100', 'translate-y-0');
-      setTimeout(() => {
-        toast.classList.add('opacity-0', '-translate-y-4');
-        toast.classList.remove('opacity-100', 'translate-y-0');
-      }, 1900);
-    }
-
     /* =====================================================================
-       6. LÓGICA DO JOGO
-    ===================================================================== */
-    function shuffle(arr) {
-      const copy = [...arr];
-      for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-      }
-      return copy;
+     * 6. FUNÇÕES DE INTERFACE E JOGABILIDADE
+     * ===================================================================== */
+    function showScreen(screenId) {
+      document.getElementById('screen-menu').classList.add('hidden');
+      document.getElementById('screen-game').classList.add('hidden');
+      document.getElementById(screenId).classList.remove('hidden');
     }
 
-    function startGame(themeKey) {
-      const nameInput = document.getElementById('player-name').value.trim();
-      state.player = nameInput || 'Explorador(a)';
-      state.theme = themeKey;
-      state.totalPairs = state.difficulty === 'easy' ? 4 : 6;
-      state.flipped = [];
-      state.matchedCount = 0;
-      state.moves = 0;
-      state.score = 0;
-      state.streak = 0;
-      state.seconds = 0;
-      state.lockBoard = false;
-
-      if (state.timerId) clearInterval(state.timerId);
-
-      // Seleciona os animais do tema
-      let pool = themeKey === 'todos'
-        ? shuffle(ANIMALS)
-        : shuffle(ANIMALS.filter(a => a.theme === themeKey));
-      const chosen = pool.slice(0, state.totalPairs);
-
-      // Cria pares e embaralha
-      state.cards = shuffle([...chosen, ...chosen]).map((animal, idx) => ({
-        uid: idx,
-        animal
-      }));
-
-      // Atualiza HUD
-      const meta = THEMES_META[themeKey];
-      document.getElementById('hud-theme').textContent = `${meta.emoji} ${meta.label}`;
-      document.getElementById('hud-player').textContent = state.player;
-      updateHUD();
-
-      // Mostra tela do jogo
-      document.getElementById('screen-menu').classList.add('hidden');
-      document.getElementById('screen-game').classList.remove('hidden');
-
-      renderBoard();
-      sound.playStart();
-
-      state.timerId = setInterval(() => {
-        state.seconds++;
-        document.getElementById('hud-timer').textContent = formatTime(state.seconds);
-      }, 1000);
+    function syncSoundUI() {
+      const icon = sound.enabled ? '🔊' : '🔇';
+      const text = sound.enabled ? 'Som Ligado' : 'Som Desligado';
+      document.querySelectorAll('.sound-icon').forEach(el => { el.textContent = icon; });
+      document.querySelectorAll('.sound-text').forEach(el => { el.textContent = text; });
     }
 
     function updateHUD() {
+      document.getElementById('hud-theme').textContent = THEME_LABELS[state.theme] || 'Dinossauros';
       document.getElementById('hud-score').textContent = state.score;
-      document.getElementById('hud-pairs').textContent = `${state.matchedCount}/${state.totalPairs}`;
+      document.getElementById('hud-combo').textContent = `x${Math.max(1, state.combo)}`;
+      document.getElementById('hud-pairs').textContent = `${state.pairsFound}/${state.totalPairs}`;
       document.getElementById('hud-moves').textContent = state.moves;
-      document.getElementById('hud-timer').textContent = formatTime(state.seconds);
+    }
+
+    function stopTimer() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      state.seconds = 0;
+      state.timerId = setInterval(() => {
+        state.seconds += 1;
+      }, 1000);
+    }
+
+    function startGame(themeKey) {
+      sound.init();
+      sound.playStart();
+
+      state.theme = themeKey;
+      state.firstCard = null;
+      state.secondCard = null;
+      state.isLocked = false;
+      state.score = 0;
+      state.combo = 0;
+      state.moves = 0;
+      state.pairsFound = 0;
+
+      const pool = themeKey === 'aleatorio'
+        ? shuffle(ANIMALS).slice(0, 6)
+        : ANIMALS.filter(a => a.theme === themeKey).slice(0, 6);
+
+      state.totalPairs = pool.length;
+      state.cards = shuffle(pool.concat(pool)).map((animal, idx) => ({
+        uid: `${animal.id}-${idx}`,
+        animal,
+        matched: false
+      }));
+
+      renderBoard();
+      updateHUD();
+      showScreen('screen-game');
+      startTimer();
     }
 
     function renderBoard() {
       const grid = document.getElementById('cards-grid');
       grid.innerHTML = '';
 
-      // Grid responsivo baseado na quantidade de pares
-      if (state.totalPairs === 4) {
-        grid.className = 'grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 w-full max-w-4xl';
-      } else {
-        grid.className = 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 w-full max-w-5xl';
-      }
-
       state.cards.forEach((cardData, index) => {
         const a = cardData.animal;
-        const container = document.createElement('div');
-        container.className = 'card-container perspective-1000 h-44 sm:h-52 md:h-56';
-        container.dataset.index = index;
+        const cardEl = document.createElement('div');
+        cardEl.className = 'card-container';
+        cardEl.dataset.index = String(index);
 
-        container.innerHTML = `
+        cardEl.innerHTML = `
           <div class="card-inner">
-            <!-- VERSO DA CARTA -->
-            <div class="card-face card-back fossil-pattern">
-              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-amber-950/60 border-2 border-amber-300/60 flex items-center justify-center shadow-inner mb-2">
-                <span class="text-3xl sm:text-4xl">🦴</span>
-              </div>
-              <span class="font-display text-xs sm:text-sm tracking-widest uppercase text-amber-200 font-bold">Descobrir</span>
+            <div class="card-face card-back">
+              <div class="card-back-circle">🦴</div>
+              <span class="card-back-text">Descobrir</span>
             </div>
-
-            <!-- FRENTE DA CARTA -->
             <div class="card-face card-front" style="background: ${getHabitatBg(a.habitat)}">
-              <div class="flex-1 flex items-center justify-center p-2 overflow-hidden">
-                ${getAnimalSVG(a.id)}
-              </div>
-              <div class="bg-stone-950/80 backdrop-blur-sm px-2.5 py-2 text-center border-t border-amber-200/30">
-                <div class="font-display font-bold text-amber-200 text-xs sm:text-sm leading-tight truncate">${a.name}</div>
-                <div class="italic text-emerald-300 text-[10px] sm:text-[11px] truncate">${a.sci}</div>
+              <div class="card-art">${getAnimalSVG(a.id)}</div>
+              <div class="card-caption">
+                <div class="card-name">${a.name}</div>
+                <div class="card-sci">${a.sci}</div>
               </div>
             </div>
           </div>
         `;
 
-        container.addEventListener('click', () => handleCardClick(container, cardData));
-        grid.appendChild(container);
+        cardEl.addEventListener('click', () => onCardClick(cardEl, cardData));
+        grid.appendChild(cardEl);
       });
     }
 
-    function handleCardClick(el, cardData) {
-      if (state.lockBoard) return;
-      if (el.classList.contains('flipped') || el.classList.contains('matched')) return;
+    function onCardClick(cardEl, cardData) {
+      if (state.isLocked) return;
+      if (cardData.matched) return;
+      if (state.firstCard && state.firstCard.el === cardEl) return;
 
-      el.classList.add('flipped');
       sound.playFlip();
-      state.flipped.push({ el, data: cardData });
+      cardEl.classList.add('flipped');
 
-      if (state.flipped.length === 2) {
-        state.moves++;
-        updateHUD();
-        checkForMatch();
+      if (!state.firstCard) {
+        state.firstCard = { el: cardEl, data: cardData };
+        return;
       }
-    }
 
-    function checkForMatch() {
-      const [first, second] = state.flipped;
-      const isMatch = first.data.animal.id === second.data.animal.id;
+      state.secondCard = { el: cardEl, data: cardData };
+      state.isLocked = true;
+      state.moves += 1;
 
-      if (isMatch) {
-        state.streak++;
-        const bonusCombo = state.streak > 1 ? (state.streak - 1) * 25 : 0;
-        const gained = 100 + bonusCombo;
-        state.score += gained;
-        state.matchedCount++;
-
-        first.el.classList.add('matched');
-        second.el.classList.add('matched');
-        state.flipped = [];
-        updateHUD();
-
-        sound.playMatch();
-        launchConfetti(55);
-        if (state.streak > 1) {
-          showToast(`🔥 Combo x${state.streak}! +${gained} pts`);
-        }
-
-        // Exibe modal educativo após breve pausa para ver a carta virada
-        setTimeout(() => showMatchModal(first.data.animal, gained, bonusCombo), 420);
+      if (state.firstCard.data.animal.id === state.secondCard.data.animal.id) {
+        handleMatch();
       } else {
-        state.streak = 0;
-        state.lockBoard = true;
-        sound.playError();
-
-        setTimeout(() => {
-          first.el.classList.add('card-shake');
-          second.el.classList.add('card-shake');
-        }, 380);
-
-        setTimeout(() => {
-          first.el.classList.remove('flipped', 'card-shake');
-          second.el.classList.remove('flipped', 'card-shake');
-          state.flipped = [];
-          state.lockBoard = false;
-        }, 1050);
+        handleMismatch();
       }
+      updateHUD();
     }
 
-    function showMatchModal(animal, gained, bonusCombo) {
-      document.getElementById('match-badge').textContent =
-        bonusCombo > 0
-          ? `COMBO! +${gained} PTS`
-          : `PAR ENCONTRADO! +${gained} PTS`;
+    function handleMatch() {
+      const first = state.firstCard;
+      const second = state.secondCard;
+      first.data.matched = true;
+      second.data.matched = true;
+      first.el.classList.add('matched');
+      second.el.classList.add('matched');
 
-      const art = document.getElementById('match-art-container');
+      state.pairsFound += 1;
+      state.combo += 1;
+      const pointsEarned = 100 * state.combo;
+      state.score += pointsEarned;
+
+      sound.playMatch();
+      confetti.burst(65);
+
+      const animal = first.data.animal;
+      setTimeout(() => {
+        openMatchModal(animal, pointsEarned);
+      }, 320);
+
+      state.firstCard = null;
+      state.secondCard = null;
+      state.isLocked = false;
+    }
+
+    function handleMismatch() {
+      const first = state.firstCard;
+      const second = state.secondCard;
+      state.combo = 0;
+
+      sound.playWrong();
+      first.el.classList.add('wrong');
+      second.el.classList.add('wrong');
+
+      setTimeout(() => {
+        first.el.classList.remove('flipped', 'wrong');
+        second.el.classList.remove('flipped', 'wrong');
+        state.firstCard = null;
+        state.secondCard = null;
+        state.isLocked = false;
+      }, 1000);
+    }
+
+    function openMatchModal(animal, pointsEarned) {
+      document.getElementById('match-badge').textContent =
+        state.combo > 1
+          ? `🔥 Combo x${state.combo}! +${pointsEarned} pts`
+          : `🎉 Par Encontrado! +${pointsEarned} pts`;
+      const art = document.getElementById('match-art');
       art.style.background = getHabitatBg(animal.habitat);
       art.innerHTML = getAnimalSVG(animal.id);
-
       document.getElementById('match-name').textContent = animal.name;
       document.getElementById('match-sci').textContent = animal.sci;
-      document.getElementById('match-period').textContent = `⏳ ${animal.period}`;
-      document.getElementById('match-diet').textContent = `🍽️ ${animal.diet}`;
-      document.getElementById('match-size').textContent = `📏 ${animal.size}`;
+      document.getElementById('match-era').textContent = `⏳ ${animal.era}`;
       document.getElementById('match-fact').textContent = animal.fact;
-
       document.getElementById('modal-match').classList.remove('hidden');
     }
 
     function closeMatchModal() {
       document.getElementById('modal-match').classList.add('hidden');
-      if (state.matchedCount === state.totalPairs) {
-        finishGame();
+      if (state.pairsFound >= state.totalPairs) {
+        openVictoryModal();
       }
     }
 
-    function finishGame() {
-      if (state.timerId) clearInterval(state.timerId);
+    function openVictoryModal() {
+      stopTimer();
       sound.playVictory();
-      launchConfetti(140);
+      confetti.burst(130);
 
-      // Bônus de rapidez e eficiência
-      const timeBonus = Math.max(0, 180 - state.seconds * 2);
-      const movesBonus = Math.max(0, (state.totalPairs * 3 - state.moves) * 15);
-      const totalBonus = timeBonus + movesBonus;
-      state.score += totalBonus;
-
-      const meta = THEMES_META[state.theme];
-      const isSaved = saveScore({
-        player: state.player,
-        theme: meta.label,
-        score: state.score,
-        moves: state.moves,
-        seconds: state.seconds,
-        date: new Date().toLocaleDateString('pt-BR')
-      });
-
-      document.getElementById('vic-player').textContent = state.player;
       document.getElementById('vic-score').textContent = state.score;
-      document.getElementById('vic-time').textContent = formatTime(state.seconds);
       document.getElementById('vic-moves').textContent = state.moves;
-      document.getElementById('vic-bonus').textContent = `+${totalBonus}`;
-      document.getElementById('vic-record-badge').classList.toggle('hidden', !isSaved);
-
+      document.getElementById('vic-time').textContent = formatTime(state.seconds);
+      document.getElementById('record-form').classList.remove('hidden');
+      document.getElementById('record-saved-msg').classList.add('hidden');
       document.getElementById('modal-victory').classList.remove('hidden');
     }
 
     function renderRanking() {
-      const list = getRanking();
+      const list = safeLoadRanking();
       const container = document.getElementById('ranking-list');
       if (list.length === 0) {
-        container.innerHTML = `
-          <div class="text-center py-8 text-stone-400">
-            <div class="text-4xl mb-2">🦕</div>
-            <p class="font-bold">Nenhum recorde ainda!</p>
-            <p class="text-sm">Jogue uma partida para ser o primeiro explorador no ranking.</p>
-          </div>`;
+        container.innerHTML = `<p style="text-align:center; color:#a8a29e; padding:16px 0;">Nenhum recorde salvo ainda. Jogue uma partida para aparecer aqui!</p>`;
         return;
       }
 
-      container.innerHTML = list.map((item, i) => {
-        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
-        return `
-          <div class="flex items-center justify-between gap-3 bg-stone-800/90 border border-stone-700 rounded-2xl px-4 py-2.5">
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="font-display font-bold text-lg w-8 text-center text-amber-300">${medal}</span>
-              <div class="min-w-0">
-                <div class="font-bold text-white truncate">${item.player}</div>
-                <div class="text-xs text-stone-400 truncate">${item.theme} • ${item.moves} tent. • ${formatTime(item.seconds)}</div>
-              </div>
-            </div>
-            <div class="font-display font-bold text-lg text-yellow-300 whitespace-nowrap">${item.score} pts</div>
-          </div>`;
-      }).join('');
+      container.innerHTML = list.map((item, i) => `
+        <div class="ranking-item">
+          <div class="ranking-pos">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}º`}</div>
+          <div class="ranking-info">
+            <div class="ranking-name">${escapeHtml(item.name)}</div>
+            <div class="ranking-meta">${escapeHtml(item.theme)} • ${item.moves} tent. • ${escapeHtml(item.date)}</div>
+          </div>
+          <div class="ranking-score">${item.score} pts</div>
+        </div>
+      `).join('');
     }
 
-    function syncSoundIcons() {
-      document.querySelectorAll('.sound-icon').forEach(el => {
-        el.textContent = sound.enabled ? '🔊' : '🔇';
-      });
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = String(text || '');
+      return div.innerHTML;
     }
 
     /* =====================================================================
-       7. EVENT LISTENERS
-    ===================================================================== */
-    document.querySelectorAll('.diff-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.difficulty = btn.dataset.diff;
-        document.querySelectorAll('.diff-btn').forEach(b => {
-          b.className = 'diff-btn px-4 py-2 rounded-xl font-bold text-sm border-2 transition active:scale-95 bg-stone-800 border-stone-600 text-stone-300';
+     * 7. EVENT LISTENERS
+     * ===================================================================== */
+    document.addEventListener('DOMContentLoaded', () => {
+      confetti.init();
+      syncSoundUI();
+
+      // Seleção de temas no menu
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          startGame(btn.dataset.theme);
         });
-        btn.className = 'diff-btn px-4 py-2 rounded-xl font-bold text-sm border-2 transition active:scale-95 bg-emerald-600/30 border-emerald-400 text-emerald-100';
-        sound.playFlip();
       });
-    });
 
-    document.querySelectorAll('.theme-card').forEach(card => {
-      card.addEventListener('click', () => startGame(card.dataset.theme));
-    });
-
-    document.getElementById('btn-continue').addEventListener('click', closeMatchModal);
-    document.getElementById('btn-restart').addEventListener('click', () => startGame(state.theme));
-
-    document.getElementById('btn-back-menu').addEventListener('click', () => {
-      if (state.timerId) clearInterval(state.timerId);
-      document.getElementById('screen-game').classList.add('hidden');
-      document.getElementById('screen-menu').classList.remove('hidden');
-    });
-
-    document.getElementById('btn-play-again').addEventListener('click', () => {
-      document.getElementById('modal-victory').classList.add('hidden');
-      startGame(state.theme);
-    });
-
-    document.getElementById('btn-vic-menu').addEventListener('click', () => {
-      document.getElementById('modal-victory').classList.add('hidden');
-      document.getElementById('screen-game').classList.add('hidden');
-      document.getElementById('screen-menu').classList.remove('hidden');
-    });
-
-    const openRanking = () => {
-      renderRanking();
-      document.getElementById('modal-ranking').classList.remove('hidden');
-    };
-    const closeRanking = () => document.getElementById('modal-ranking').classList.add('hidden');
-
-    document.getElementById('btn-ranking-menu').addEventListener('click', openRanking);
-    document.getElementById('btn-vic-ranking').addEventListener('click', openRanking);
-    document.getElementById('btn-close-ranking').addEventListener('click', closeRanking);
-    document.getElementById('btn-ok-ranking').addEventListener('click', closeRanking);
-
-    document.getElementById('btn-clear-ranking').addEventListener('click', () => {
-      localStorage.removeItem(STORAGE_KEY);
-      renderRanking();
-      showToast('Recordes limpos!');
-    });
-
-    ['btn-sound-menu', 'btn-sound-game'].forEach(id => {
-      document.getElementById(id).addEventListener('click', () => {
+      // Botões de som
+      document.getElementById('btn-sound-menu').addEventListener('click', () => {
         sound.toggle();
-        syncSoundIcons();
+        syncSoundUI();
+      });
+      document.getElementById('btn-sound-game').addEventListener('click', () => {
+        sound.toggle();
+        syncSoundUI();
+      });
+
+      // Navegação do jogo
+      document.getElementById('btn-back-menu').addEventListener('click', () => {
+        stopTimer();
+        showScreen('screen-menu');
+      });
+      document.getElementById('btn-restart').addEventListener('click', () => {
+        startGame(state.theme);
+      });
+
+      // Modal de acerto
+      document.getElementById('btn-continue').addEventListener('click', closeMatchModal);
+
+      // Modal de vitória
+      document.getElementById('record-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('player-name');
+        const name = input.value.trim() || 'Explorador(a)';
+        const list = safeLoadRanking();
+        const today = new Date();
+        const dateStr = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
+        list.push({
+          name,
+          theme: THEME_LABELS[state.theme] || 'Dinossauros',
+          score: state.score,
+          moves: state.moves,
+          date: dateStr
+        });
+        list.sort((a, b) => b.score - a.score || a.moves - b.moves);
+        safeSaveRanking(list.slice(0, 15));
+        document.getElementById('record-form').classList.add('hidden');
+        document.getElementById('record-saved-msg').classList.remove('hidden');
+      });
+
+      document.getElementById('btn-play-again').addEventListener('click', () => {
+        document.getElementById('modal-victory').classList.add('hidden');
+        startGame(state.theme);
+      });
+      document.getElementById('btn-victory-menu').addEventListener('click', () => {
+        document.getElementById('modal-victory').classList.add('hidden');
+        showScreen('screen-menu');
+      });
+
+      // Modal de recordes
+      document.getElementById('btn-open-ranking').addEventListener('click', () => {
+        renderRanking();
+        document.getElementById('modal-ranking').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-ranking').addEventListener('click', () => {
+        document.getElementById('modal-ranking').classList.add('hidden');
+      });
+      document.getElementById('btn-clear-ranking').addEventListener('click', () => {
+        safeSaveRanking([]);
+        renderRanking();
       });
     });
   </script>
