@@ -281,6 +281,122 @@
       transform: translateY(2px);
     }
 
+    /* Seletor de Dificuldade e Toggle Cronometrado */
+    .options-box {
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .diff-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .diff-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 8px 6px;
+      border-radius: 12px;
+      background: rgba(41, 37, 36, 0.9);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-muted);
+      font-weight: 800;
+      font-size: 0.85rem;
+      transition: all 0.15s ease;
+    }
+
+    .diff-btn span.diff-sub {
+      font-size: 0.68rem;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    .diff-btn.active {
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.28), rgba(16, 185, 129, 0.22));
+      border-color: var(--amber);
+      color: var(--amber-light);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+    }
+
+    .timed-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(12, 10, 9, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 8px 12px;
+    }
+
+    .timed-label {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .timed-label strong {
+      font-size: 0.88rem;
+      color: var(--amber-light);
+    }
+
+    .timed-label span {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #44403c;
+      transition: 0.25s;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 2px;
+      bottom: 2px;
+      background-color: #fefce8;
+      transition: 0.25s;
+      border-radius: 50%;
+    }
+
+    .switch input:checked + .slider {
+      background-color: #10b981;
+    }
+
+    .switch input:checked + .slider:before {
+      transform: translateX(22px);
+    }
+
     /* ==================== TELA DO JOGO ==================== */
     #screen-game {
       padding: calc(8px + env(safe-area-inset-top, 0px)) 8px calc(8px + env(safe-area-inset-bottom, 0px)) 8px;
@@ -364,23 +480,24 @@
 
     .hud-stats {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
     }
 
     .stat-pill {
       background: rgba(12, 10, 9, 0.65);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 10px;
-      padding: 4px 6px;
+      padding: 4px 4px;
       text-align: center;
+      min-width: 0;
     }
 
     .stat-label {
-      font-size: 0.6rem;
+      font-size: 0.56rem;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       color: var(--text-muted);
       display: block;
       line-height: 1.1;
@@ -388,7 +505,7 @@
 
     .stat-value {
       font-family: 'Fredoka', sans-serif;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       font-weight: 700;
       color: #fff;
       line-height: 1.2;
@@ -398,6 +515,34 @@
     .stat-pill.combo .stat-label { color: #6ee7b7; }
     .stat-pill.pairs .stat-label { color: #7dd3fc; }
     .stat-pill.moves .stat-label { color: #d8b4fe; }
+    .stat-pill.timer .stat-label { color: #fda4af; }
+    .stat-pill.timer.urgent .stat-value {
+      color: #fb7185;
+      animation: pulseTimer 0.6s infinite alternate;
+    }
+
+    @keyframes pulseTimer {
+      from { transform: scale(1); }
+      to { transform: scale(1.12); }
+    }
+
+    /* Barra de progresso do cronômetro */
+    .timer-bar-wrap {
+      width: 100%;
+      height: 6px;
+      background: rgba(12, 10, 9, 0.75);
+      border-radius: 999px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .timer-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: #10b981;
+      border-radius: 999px;
+      transition: width 0.35s linear, background-color 0.3s ease;
+    }
 
     /* Área do Tabuleiro */
     .board-wrapper {
@@ -408,17 +553,9 @@
       align-items: flex-start;
       justify-content: center;
       overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      padding: 4px 2px 10px;
     }
 
-    @media (min-width: 680px) {
-      .board-wrapper {
-        align-items: center;
-      }
-    }
-
-    /* Grade Mobile-First: 3 colunas x 4 linhas no retrato */
+    /* Grade Mobile-First: padrão Médio (3x4 mobile, 4x3 desktop) */
     .cards-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -429,9 +566,24 @@
       align-content: start;
     }
 
-    /* Desktop / Paisagem: 4 colunas x 3 linhas */
+    /* Fácil: 4 pares (2x4 mobile, 4x2 desktop) */
+    .cards-grid.diff-facil {
+      grid-template-columns: repeat(2, 1fr);
+      max-width: 360px;
+    }
+
+    /* Difícil: 8 pares (4x4 mobile e desktop) */
+    .cards-grid.diff-dificil {
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      max-width: 520px;
+    }
+
+    /* Desktop / Paisagem */
     @media (min-width: 680px), (orientation: landscape) and (min-height: 420px) {
-      .cards-grid {
+      .cards-grid,
+      .cards-grid.diff-facil,
+      .cards-grid.diff-dificil {
         grid-template-columns: repeat(4, 1fr);
         gap: 12px;
         max-width: 820px;
@@ -448,25 +600,24 @@
       cursor: pointer;
     }
 
+    .cards-grid.diff-facil .card-container {
+      max-height: 19dvh;
+    }
+
+    .cards-grid.diff-dificil .card-container {
+      aspect-ratio: 3 / 3.8;
+      max-height: 18dvh;
+    }
+
     @media (min-width: 680px) {
       .card-container {
         max-height: 24dvh;
       }
-    }
-
-    /* Carta 3D */
-    .card-container {
-      aspect-ratio: 3 / 4;
-      width: 100%;
-      max-height: 21dvh;
-      perspective: 900px;
-      -webkit-perspective: 900px;
-      cursor: pointer;
-    }
-
-    @media (min-width: 680px) {
-      .card-container {
-        max-height: 25dvh;
+      .cards-grid.diff-facil .card-container {
+        max-height: 30dvh;
+      }
+      .cards-grid.diff-dificil .card-container {
+        max-height: 18.5dvh;
       }
     }
 
@@ -855,7 +1006,36 @@
     </div>
 
     <div class="menu-panel">
-      <div class="themes-label">Escolha o Tema da Expedição (12 cartas)</div>
+      <div class="options-box">
+        <div class="themes-label" style="margin-bottom: 4px;">Nível de Dificuldade</div>
+        <div class="diff-grid">
+          <button type="button" class="diff-btn" data-diff="facil">
+            <span>Fácil</span>
+            <span class="diff-sub">4 pares (8)</span>
+          </button>
+          <button type="button" class="diff-btn active" data-diff="medio">
+            <span>Médio</span>
+            <span class="diff-sub">6 pares (12)</span>
+          </button>
+          <button type="button" class="diff-btn" data-diff="dificil">
+            <span>Difícil</span>
+            <span class="diff-sub">8 pares (16)</span>
+          </button>
+        </div>
+
+        <div class="timed-row">
+          <div class="timed-label">
+            <strong>⏱️ Modo Cronometrado</strong>
+            <span id="timed-desc">Livre (sem limite de tempo)</span>
+          </div>
+          <label class="switch" aria-label="Ativar modo cronometrado">
+            <input id="toggle-timed" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="themes-label">Escolha o Tema da Expedição</div>
       <div class="themes-grid">
         <button class="theme-btn" data-theme="dinossauros">
           <span class="theme-emoji">🦖</span>
@@ -930,6 +1110,14 @@
           <span class="stat-label">Tent.</span>
           <span id="hud-moves" class="stat-value">0</span>
         </div>
+        <div id="hud-timer-pill" class="stat-pill timer">
+          <span class="stat-label">Tempo</span>
+          <span id="hud-timer" class="stat-value">00:00</span>
+        </div>
+      </div>
+
+      <div id="timer-bar-wrap" class="timer-bar-wrap hidden">
+        <div id="timer-bar-fill" class="timer-bar-fill"></div>
       </div>
     </header>
 
@@ -976,16 +1164,24 @@
       </div>
 
       <form id="record-form" class="record-form">
-        <label for="player-name">Digite seu nome para salvar o recorde:</label>
-        <input id="player-name" class="record-input" type="text" maxlength="20" placeholder="Ex: Ana Clara" required />
-        <button id="btn-save-record" type="submit" class="btn-primary">💾 Salvar Recorde</button>
+        <label for="player-name">Salvar no Ranking de Recordes</label>
+        <input
+          id="player-name"
+          class="record-input"
+          type="text"
+          maxlength="24"
+          placeholder="Digite o nome do explorador(a)"
+          required
+        />
+        <button type="submit" class="btn-primary">💾 Salvar Recorde</button>
       </form>
-      <p id="record-saved-msg" class="hidden" style="color: #6ee7b7; font-weight: 800; font-size: 0.88rem; margin-bottom: 10px;">
+
+      <div id="record-saved-msg" class="modal-badge hidden" style="margin-bottom: 10px;">
         ✅ Recorde salvo com sucesso!
-      </p>
+      </div>
 
       <div class="modal-footer-row">
-        <button id="btn-play-again" class="btn-secondary" style="justify-content: center;">🔄 Jogar de Novo</button>
+        <button id="btn-play-again" class="btn-primary">🔄 Jogar Novamente</button>
         <button id="btn-victory-menu" class="btn-secondary" style="justify-content: center;">🏠 Menu</button>
       </div>
     </div>
@@ -994,11 +1190,43 @@
   <!-- ==================== MODAL 3: RECORDES ==================== -->
   <div id="modal-ranking" class="modal-backdrop hidden">
     <div class="modal-box">
-      <h2 class="modal-title">🏆 Melhores Exploradores</h2>
+      <div class="modal-badge">🏆 Hall da Fama</div>
+      <h2 class="modal-title">Recordes dos Exploradores</h2>
       <div id="ranking-list" class="ranking-list"></div>
       <div class="modal-footer-row">
-        <button id="btn-clear-ranking" class="btn-danger">🗑️ Limpar</button>
-        <button id="btn-close-ranking" class="btn-secondary" style="justify-content: center;">Fechar</button>
+        <button id="btn-clear-ranking" type="button" class="btn-danger">🗑️ Limpar</button>
+        <button id="btn-close-ranking" type="button" class="btn-primary">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: TEMPO ESGOTADO ==================== -->
+  <div id="modal-timeout" class="modal-backdrop hidden">
+    <div class="modal-box" style="border-color: #f43f5e;">
+      <div class="modal-badge" style="background: rgba(244, 63, 94, 0.2); border-color: rgba(244, 63, 94, 0.5); color: #fda4af;">
+        ⏱️ Tempo Esgotado!
+      </div>
+      <h2 class="modal-title" style="color: #fda4af;">Quase lá!</h2>
+      <p style="color: #d6d3d1; font-size: 0.92rem; margin: 8px 0 16px;">
+        O tempo acabou antes de encontrar todos os pares. Quer tentar mais uma vez?
+      </p>
+      <div class="victory-stats">
+        <div class="victory-stat">
+          <strong id="to-pairs">0/6</strong>
+          <span>Pares</span>
+        </div>
+        <div class="victory-stat">
+          <strong id="to-score">0</strong>
+          <span>Pontos</span>
+        </div>
+        <div class="victory-stat">
+          <strong id="to-moves">0</strong>
+          <span>Tentativas</span>
+        </div>
+      </div>
+      <div class="modal-footer-row">
+        <button id="btn-timeout-retry" class="btn-primary">🔄 Tentar Novamente</button>
+        <button id="btn-timeout-menu" class="btn-secondary" style="justify-content: center;">🏠 Menu</button>
       </div>
     </div>
   </div>
@@ -1077,6 +1305,16 @@
         const fanfare = [523.25, 523.25, 523.25, 659.25, 783.99, 659.25, 783.99, 1046.5];
         const times = [0, 0.12, 0.24, 0.38, 0.52, 0.7, 0.84, 1.0];
         fanfare.forEach((f, i) => this.tone(f, i === fanfare.length - 1 ? 0.5 : 0.15, 'triangle', 0.15, times[i]));
+      },
+
+      playTick() {
+        this.tone(880, 0.04, 'square', 0.045, 0);
+      },
+
+      playTimeout() {
+        this.tone(330, 0.22, 'triangle', 0.12, 0);
+        this.tone(262, 0.25, 'triangle', 0.12, 0.18);
+        this.tone(196, 0.45, 'triangle', 0.12, 0.36);
       },
 
       toggle() {
@@ -1178,6 +1416,12 @@
       aquaticos: 'Animais Aquáticos',
       mamiferos: 'Mamíferos Extintos',
       aleatorio: 'Modo Aleatório'
+    };
+
+    const DIFF_CONFIG = {
+      facil: { label: 'Fácil', pairs: 4, limit: 45 },
+      medio: { label: 'Médio', pairs: 6, limit: 75 },
+      dificil: { label: 'Difícil', pairs: 8, limit: 110 }
     };
 
     function getHabitatBg(habitat) {
@@ -1628,6 +1872,10 @@
 
     const state = {
       theme: 'dinossauros',
+      difficulty: 'medio',
+      isTimed: false,
+      timeLimit: 75,
+      timeLeft: 75,
       cards: [],
       firstCard: null,
       secondCard: null,
@@ -1698,6 +1946,38 @@
       document.getElementById('hud-combo').textContent = `x${Math.max(1, state.combo)}`;
       document.getElementById('hud-pairs').textContent = `${state.pairsFound}/${state.totalPairs}`;
       document.getElementById('hud-moves').textContent = state.moves;
+      updateTimerUI();
+    }
+
+    function updateTimerUI() {
+      const timerEl = document.getElementById('hud-timer');
+      const pillEl = document.getElementById('hud-timer-pill');
+      const barWrap = document.getElementById('timer-bar-wrap');
+      const barFill = document.getElementById('timer-bar-fill');
+
+      if (!state.isTimed) {
+        timerEl.textContent = formatTime(state.seconds);
+        pillEl.classList.remove('urgent');
+        barWrap.classList.add('hidden');
+        return;
+      }
+
+      timerEl.textContent = formatTime(Math.max(0, state.timeLeft));
+      barWrap.classList.remove('hidden');
+
+      const pct = Math.max(0, Math.min(100, (state.timeLeft / state.timeLimit) * 100));
+      barFill.style.width = `${pct}%`;
+
+      if (state.timeLeft <= 10) {
+        barFill.style.backgroundColor = '#f43f5e';
+        pillEl.classList.add('urgent');
+      } else if (pct <= 45) {
+        barFill.style.backgroundColor = '#facc15';
+        pillEl.classList.remove('urgent');
+      } else {
+        barFill.style.backgroundColor = '#10b981';
+        pillEl.classList.remove('urgent');
+      }
     }
 
     function stopTimer() {
@@ -1710,14 +1990,58 @@
     function startTimer() {
       stopTimer();
       state.seconds = 0;
+      const cfg = DIFF_CONFIG[state.difficulty] || DIFF_CONFIG.medio;
+      state.timeLimit = cfg.limit;
+      state.timeLeft = cfg.limit;
+      updateTimerUI();
+
       state.timerId = setInterval(() => {
+        // Pausa a contagem enquanto o modal educativo de acerto está aberto
+        const matchOpen = !document.getElementById('modal-match').classList.contains('hidden');
+        if (matchOpen) return;
+
         state.seconds += 1;
+
+        if (state.isTimed) {
+          state.timeLeft -= 1;
+          if (state.timeLeft > 0 && state.timeLeft <= 10) {
+            sound.playTick();
+          }
+          updateTimerUI();
+          if (state.timeLeft <= 0) {
+            handleTimeout();
+          }
+        } else {
+          updateTimerUI();
+        }
       }, 1000);
+    }
+
+    function handleTimeout() {
+      stopTimer();
+      state.isLocked = true;
+      sound.playTimeout();
+      document.getElementById('to-pairs').textContent = `${state.pairsFound}/${state.totalPairs}`;
+      document.getElementById('to-score').textContent = state.score;
+      document.getElementById('to-moves').textContent = state.moves;
+      document.getElementById('modal-timeout').classList.remove('hidden');
+    }
+
+    function updateTimedDesc() {
+      const desc = document.getElementById('timed-desc');
+      if (!desc) return;
+      const cfg = DIFF_CONFIG[state.difficulty] || DIFF_CONFIG.medio;
+      desc.textContent = state.isTimed
+        ? `Limite de ${cfg.limit}s no nível ${cfg.label} (+bônus de tempo!)`
+        : 'Livre (sem limite de tempo)';
     }
 
     function startGame(themeKey) {
       sound.init();
       sound.playStart();
+
+      const cfg = DIFF_CONFIG[state.difficulty] || DIFF_CONFIG.medio;
+      const neededPairs = cfg.pairs;
 
       state.theme = themeKey;
       state.firstCard = null;
@@ -1728,9 +2052,17 @@
       state.moves = 0;
       state.pairsFound = 0;
 
-      const pool = themeKey === 'aleatorio'
-        ? shuffle(ANIMALS).slice(0, 6)
-        : ANIMALS.filter(a => a.theme === themeKey).slice(0, 6);
+      let pool = [];
+      if (themeKey === 'aleatorio') {
+        pool = shuffle(ANIMALS).slice(0, neededPairs);
+      } else {
+        const themeAnimals = shuffle(ANIMALS.filter(a => a.theme === themeKey));
+        pool = themeAnimals.slice(0, neededPairs);
+        if (pool.length < neededPairs) {
+          const extras = shuffle(ANIMALS.filter(a => a.theme !== themeKey));
+          pool = pool.concat(extras.slice(0, neededPairs - pool.length));
+        }
+      }
 
       state.totalPairs = pool.length;
       state.cards = shuffle(pool.concat(pool)).map((animal, idx) => ({
@@ -1740,13 +2072,14 @@
       }));
 
       renderBoard();
-      updateHUD();
       showScreen('screen-game');
       startTimer();
+      updateHUD();
     }
 
     function renderBoard() {
       const grid = document.getElementById('cards-grid');
+      grid.className = `cards-grid diff-${state.difficulty}`;
       grid.innerHTML = '';
 
       state.cards.forEach((cardData, index) => {
@@ -1872,6 +2205,11 @@
       sound.playVictory();
       confetti.burst(130);
 
+      if (state.isTimed && state.timeLeft > 0) {
+        const timeBonus = state.timeLeft * 5;
+        state.score += timeBonus;
+      }
+
       document.getElementById('vic-score').textContent = state.score;
       document.getElementById('vic-moves').textContent = state.moves;
       document.getElementById('vic-time').textContent = formatTime(state.seconds);
@@ -1893,7 +2231,7 @@
           <div class="ranking-pos">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}º`}</div>
           <div class="ranking-info">
             <div class="ranking-name">${escapeHtml(item.name)}</div>
-            <div class="ranking-meta">${escapeHtml(item.theme)} • ${item.moves} tent. • ${escapeHtml(item.date)}</div>
+            <div class="ranking-meta">${escapeHtml(item.theme)} • ${escapeHtml(item.difficulty || 'Médio')}${item.timed ? ' • ⏱️ Crono' : ''} • ${item.moves} tent.</div>
           </div>
           <div class="ranking-score">${item.score} pts</div>
         </div>
@@ -1913,6 +2251,25 @@
       confetti.init();
       syncSoundUI();
 
+      // Seletor de dificuldade
+      document.querySelectorAll('.diff-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.difficulty = btn.dataset.diff;
+          updateTimedDesc();
+          sound.playFlip();
+        });
+      });
+
+      // Toggle do modo cronometrado
+      const timedToggle = document.getElementById('toggle-timed');
+      timedToggle.addEventListener('change', () => {
+        state.isTimed = timedToggle.checked;
+        updateTimedDesc();
+        sound.playFlip();
+      });
+
       // Seleção de temas no menu
       document.querySelectorAll('.theme-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1929,18 +2286,15 @@
         sound.toggle();
         syncSoundUI();
       });
-
-      // Navegação do jogo
-      document.getElementById('btn-back-menu').addEventListener('click', () => {
-        stopTimer();
-        showScreen('screen-menu');
-      });
-      document.getElementById('btn-restart').addEventListener('click', () => {
+      // Modal de tempo esgotado
+      document.getElementById('btn-timeout-retry').addEventListener('click', () => {
+        document.getElementById('modal-timeout').classList.add('hidden');
         startGame(state.theme);
       });
-
-      // Modal de acerto
-      document.getElementById('btn-continue').addEventListener('click', closeMatchModal);
+      document.getElementById('btn-timeout-menu').addEventListener('click', () => {
+        document.getElementById('modal-timeout').classList.add('hidden');
+        showScreen('screen-menu');
+      });
 
       // Modal de vitória
       document.getElementById('record-form').addEventListener('submit', (e) => {
@@ -1950,9 +2304,12 @@
         const list = safeLoadRanking();
         const today = new Date();
         const dateStr = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
+        const cfg = DIFF_CONFIG[state.difficulty] || DIFF_CONFIG.medio;
         list.push({
           name,
           theme: THEME_LABELS[state.theme] || 'Dinossauros',
+          difficulty: cfg.label,
+          timed: state.isTimed,
           score: state.score,
           moves: state.moves,
           date: dateStr
