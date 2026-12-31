@@ -2286,6 +2286,19 @@
         sound.toggle();
         syncSoundUI();
       });
+
+      // Controles da barra superior e modal de acerto
+      document.getElementById('btn-back-menu').addEventListener('click', () => {
+        stopTimer();
+        showScreen('screen-menu');
+      });
+      document.getElementById('btn-restart').addEventListener('click', () => {
+        startGame(state.theme);
+      });
+      document.getElementById('btn-continue').addEventListener('click', () => {
+        closeMatchModal();
+      });
+
       // Modal de tempo esgotado
       document.getElementById('btn-timeout-retry').addEventListener('click', () => {
         document.getElementById('modal-timeout').classList.add('hidden');
